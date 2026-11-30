@@ -1482,9 +1482,7 @@ window.addEventListener("resize",()=>{if(window.innerWidth>1024)closeMobile();})
 const LV = {
   push: "https://chatapi.leadvox.com.br/w/6d1ff205-63aa-4d72-9b32-31fbfac99efa",
   whats: "5521987696628",
-  popupDelay: 15000,  // 15s
-  webchatToken: "78ed9e3c-95ca-4b18-80e5-daa62c3ceb02",
-  webchatBase: "https://chatapi.leadvox.com.br"
+  popupDelay: 15000   // 15s (o webchat agora é o da nova LeadVox: /webchat-leadvox.js)
 };
 
 /* ─────────────── Helpers ─────────────── */
@@ -1685,19 +1683,8 @@ function carregarScript(src){
 })();
 </script>
 
-<!-- WEBCHAT LEADVOX -->
-<script>
-(function(d,t){
-  var g=d.createElement(t),s=d.getElementsByTagName(t)[0];
-  g.src="https://chat.leadvox.com.br/webchat/sdk.js";g.defer=true;g.async=true;
-  s.parentNode.insertBefore(g,s);
-  g.onload=function(){
-    try{
-      window.envioMensagemSDK.run({widgetToken:LV.webchatToken,baseUrl:LV.webchatBase});
-    }catch(e){ console.warn("Webchat LeadVox:",e); }
-  };
-})(document,"script");
-</script>
+<!-- WEBCHAT LEADVOX (nova LeadVox · canal Webchat "Site LeadVox" #8; código gerado em Configurações → Integrações → Webchat) -->
+<script src="/webchat-leadvox.js?v=20261130" defer></script>
 
 <!-- ═══════ EFEITOS (add-on) ═══════ -->
 <script>
