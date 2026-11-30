@@ -93,7 +93,7 @@
       "offers": {
         "@type": "Offer",
         "priceCurrency": "BRL",
-        "price": "397.00",
+        "price": "197.00",
         "priceValidUntil": "2026-12-31"
       },
       "aggregateRating": {
@@ -143,7 +143,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="dns-prefetch" href="//wa.me">
-<link rel="dns-prefetch" href="//chat.leadvox.com.br">
+<link rel="dns-prefetch" href="//crm.leadvox.com.br">
 
 <!-- ═══════ FAVICON / PWA ═══════ -->
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -821,7 +821,7 @@ button.bld-row:focus-visible,.bld-chip:focus-visible,.bld-cnt button:focus-visib
     <li><a href="#planos">Planos</a></li>
   </ul>
   <div class="nav-right">
-    <a href="https://chat.leadvox.com.br" class="btn-ghost" target="_blank">Entrar</a>
+    <a href="https://crm.leadvox.com.br/login" class="btn-ghost" target="_blank">Entrar</a>
     <button class="btn-cta" onclick="openModal()">Fale Conosco</button>
     <button class="hamburger" id="hamburger" onclick="toggleMobile()" aria-label="Menu">
       <span></span><span></span><span></span>
@@ -853,11 +853,11 @@ button.bld-row:focus-visible,.bld-chip:focus-visible,.bld-cnt button:focus-visib
     <div class="mm-section-title">Navegação</div>
     <a class="mm-link" href="#canais" onclick="closeMobile()"><div class="mm-link-ic">📱</div><div><strong>Canais</strong><small>WhatsApp, Instagram e mais</small></div></a>
     <a class="mm-link" href="#integracoes" onclick="closeMobile()"><div class="mm-link-ic">🔗</div><div><strong>Integrações</strong><small>+50 integrações</small></div></a>
-    <a class="mm-link" href="#planos" onclick="closeMobile()"><div class="mm-link-ic">💰</div><div><strong>Planos</strong><small>Ferramenta LeadVox R$ 397/mês</small></div></a>
+    <a class="mm-link" href="#planos" onclick="closeMobile()"><div class="mm-link-ic">💰</div><div><strong>Planos</strong><small>A partir de R$ 197/mês</small></div></a>
     <a class="mm-link" href="#faq" onclick="closeMobile()"><div class="mm-link-ic">❓</div><div><strong>FAQ</strong><small>Dúvidas frequentes</small></div></a>
   </div>
   <div class="mm-btns">
-    <a href="https://chat.leadvox.com.br" class="btn-ghost" target="_blank">Acesso do Cliente</a>
+    <a href="https://crm.leadvox.com.br/login" class="btn-ghost" target="_blank">Acesso do Cliente</a>
     <button class="btn-primary" onclick="closeMobile();openModal()">Fale Conosco pelo WhatsApp</button>
   </div>
 </div>
@@ -958,7 +958,7 @@ button.bld-row:focus-visible,.bld-chip:focus-visible,.bld-cnt button:focus-visib
       <div class="platform-demo">
         <div class="pd-top">
           <div class="pd-dots"><div class="pd-dot" style="background:#ff5f57"></div><div class="pd-dot" style="background:#febc2e"></div><div class="pd-dot" style="background:#28c840"></div></div>
-          <div class="pd-url">chat.leadvox.com.br</div>
+          <div class="pd-url">crm.leadvox.com.br</div>
         </div>
         <div class="pd-body">
           <div class="pd-sidebar">
@@ -1137,79 +1137,12 @@ button.bld-row:focus-visible,.bld-chip:focus-visible,.bld-cnt button:focus-visib
 <section class="sec pricing-sec" id="planos">
   <div class="inner">
     <div style="text-align:center;margin-bottom:48px">
-      <div class="tag" style="display:inline-block;margin-bottom:12px">Preços · Ferramenta LeadVox R$ 397/mês</div>
-      <h2>Você contrata a ferramenta<br>e adiciona só o que precisar</h2>
-      <p class="ssub" style="margin:12px auto 0">Sem pacote fechado: cada item é cobrado à parte. Tudo começa na ferramenta LeadVox e, contratando o agente de IA, o CRM sai com 50% de desconto.</p>
+      <div class="tag" style="display:inline-block;margin-bottom:12px">Planos · a partir de R$ 197/mês</div>
+      <h2>Escolha seu plano<br>e comece hoje</h2>
+      <p class="ssub" style="margin:12px auto 0">Planos mensais, pré-pagos e sem fidelidade. Você cria a conta, conecta o WhatsApp e começa a atender. A IA SDR da LeadVox é opcional e vendida à parte.</p>
     </div>
 
-    <div class="bld rv">
-      <div class="bld-opts">
-
-        <div class="bld-grp">
-          <div class="bld-grp-h"><h3>Ferramenta LeadVox</h3><span>já incluso</span></div>
-          <div class="bld-row fixo" id="baseRow">
-            <span class="bld-mark">✓</span>
-            <span class="bld-info"><strong>Ferramenta LeadVox (CRM)</strong><small>Acesso ao sistema, com treinamento autônomo</small></span>
-            <span class="bld-preco" id="basePreco">R$ 397,00<small>/mês</small></span>
-          </div>
-        </div>
-
-        <div class="bld-grp">
-          <div class="bld-grp-h"><h3>Agente de IA</h3><span>opcional</span></div>
-          <p class="bld-promo">🎁 Contratando a IA, o CRM sai com <strong>50% de desconto</strong>.</p>
-          <button type="button" class="bld-row" id="rowIA" role="checkbox" aria-checked="false" onclick="escolherIA()">
-            <span class="bld-mark"></span>
-            <span class="bld-info"><strong>IA SDR LeadVox Pro</strong><small>Pré-atendimento e distribuição de leads 24h.</small></span>
-            <span class="bld-preco" id="iaPreco">R$ 659,97<small>/mês</small></span>
-          </button>
-        </div>
-
-        <div class="bld-grp">
-          <div class="bld-grp-h"><h3>Implementação do CRM</h3><span>opcional · pagamento único</span></div>
-          <p style="margin:0 0 12px;font-size:.88rem;line-height:1.5;color:var(--muted)">Se preferir, nossa equipe faz toda a montagem da plataforma para você.</p>
-          <button type="button" class="bld-row" id="rowImpl" role="checkbox" aria-checked="false" onclick="escolherImpl()">
-            <span class="bld-mark"></span>
-            <span class="bld-info"><strong>Implementação CRM Personalizada</strong><small>Configuração completa feita pela nossa equipe</small></span>
-            <span class="bld-preco" id="implPreco">R$ 500,00<small>uma vez</small></span>
-          </button>
-        </div>
-
-        <div class="bld-grp">
-          <div class="bld-grp-h"><h3>Adicionais</h3><span>valores na reunião</span></div>
-          <p style="margin:0 0 4px;font-size:.88rem;line-height:1.5;color:var(--muted)">Marque o que a sua operação precisa. Os valores dos adicionais são apresentados na reunião com nosso especialista.</p>
-          <div class="bld-chips" id="listaAdicionais" style="margin-bottom:14px"></div>
-        </div>
-      </div>
-
-      <aside class="bld-sum" aria-live="polite">
-        <h3>Seu plano</h3>
-        <ul class="sum-lista" id="sumLista"></ul>
-        <div class="sum-gate" id="sumGate">
-          <strong>🔒 Veja o valor do seu plano</strong>
-          <p id="gateTxt">Informe seu nome e WhatsApp: liberamos o total e enviamos a proposta em PDF no seu WhatsApp.</p>
-          <input type="text" id="pgNome" placeholder="Seu nome" autocomplete="name" maxlength="60">
-          <input type="tel" id="pgWa" placeholder="WhatsApp com DDD" inputmode="numeric" autocomplete="tel" maxlength="16">
-          <input type="text" id="pgHp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <p class="gate-aviso">📲 Ao informar seu número, você autoriza a LeadVox a falar com você pelo WhatsApp, conforme a <a href="/politica-de-privacidade" target="_blank">Política de Privacidade</a> (LGPD).</p>
-          <button type="button" class="btn-primary" id="btnGate" onclick="liberarTotal()">Ver valor</button>
-        </div>
-        <div class="sum-totais trancado" id="sumTotais" aria-hidden="true">
-        <div class="sum-linha sum-mensal"><span>Mensalidade</span><span class="v" id="sumMensal">R$ 397,00<small>/mês</small></span></div>
-        <div class="sum-linha"><span>Implementação (única)</span><span id="sumTaxa">R$ 0,00</span></div>
-        <div class="sum-linha sum-primeiro"><span>1º pagamento</span><span id="sumPrimeiro">R$ 397,00</span></div>
-        </div>
-        <div class="sum-call" id="sumCall" hidden>📅 <strong>Você marcou adicionais.</strong> O total acima considera a ferramenta, a IA e a implementação opcional do CRM. Os valores dos adicionais são apresentados na reunião com nosso especialista.</div>
-        <p class="sum-obs">Pré-pago e sem fidelidade: a implementação personalizada do CRM, quando contratada, é somada à primeira mensalidade. A IA funciona de forma independente do CRM.</p>
-        <button type="button" class="btn-primary" id="btnPlano" onclick="enviarPlano()">
-          <span style="display:flex;align-items:center;gap:8px">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.996 0C5.373 0 0 5.373 0 11.996c0 2.117.554 4.103 1.523 5.824L.044 23.956l6.334-1.456a11.96 11.96 0 005.618 1.396c6.623 0 11.996-5.373 11.996-11.996S18.619 0 11.996 0z"/></svg>
-            <span id="btnPlanoTxt">Receber minha proposta no WhatsApp</span>
-          </span>
-        </button>
-        <div class="sum-ok" id="sumOk" aria-live="polite"></div>
-        <span class="sum-nota" id="sumNota">🔒 Sem compromisso · Proposta em PDF na hora</span>
-      </aside>
-    </div>
+    <div class="rv" data-lv-precos data-home data-msg="Olá! Vi os planos no site da LeadVox e quero uma proposta da IA SDR."></div>
     <div class="plans-guarantee rv" style="max-width:none;margin-top:28px">
       <div class="pg-ic">🛡️</div>
       <div>
@@ -1361,7 +1294,8 @@ button.bld-row:focus-visible,.bld-chip:focus-visible,.bld-cnt button:focus-visib
         <a href="#depoimentos">Depoimentos</a>
         <a href="#integracoes">Integrações</a>
         <a href="#planos">Planos</a>
-        <a href="https://chat.leadvox.com.br" target="_blank">Acesso do Cliente</a>
+        <a href="https://crm.leadvox.com.br/login" target="_blank">Acesso do Cliente</a>
+      <a href="https://ajuda.leadvox.com.br" target="_blank">Central de ajuda</a>
         <a href="https://wa.me/5521987696628" target="_blank">Fale Conosco</a>
         <a href="#faq">FAQ</a>
       </div>
@@ -1517,287 +1451,6 @@ function showSeg(i){document.querySelectorAll(".seg-panel").forEach((p,idx)=>p.c
 // ── FAQ
 function toggleFaq(btn){const item=btn.closest(".fq");const open=item.classList.contains("open");document.querySelectorAll(".fq.open").forEach(i=>i.classList.remove("open"));if(!open)item.classList.add("open");}
 
-// ── MONTE SEU PLANO (preços em /precos-leadvox.js — altere lá)
-const P   = window.LV_PRECOS;
-const cfg = { ia:false, impl:false, add:{} };
-
-function brl(v){ return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
-
-function marcar(el, on){
-  el.classList.toggle("on", on);
-  el.setAttribute("aria-checked", on);
-  el.querySelector(".bld-mark").textContent = on ? "✓" : "";
-}
-function escolherIA(){   cfg.ia   = !cfg.ia;   marcar(document.getElementById("rowIA"), cfg.ia);     calcularPlano(); }
-function escolherImpl(){ cfg.impl = !cfg.impl; marcar(document.getElementById("rowImpl"), cfg.impl); calcularPlano(); }
-function toggleAdicional(btn){
-  const k = btn.dataset.add;
-  cfg.add[k] = !cfg.add[k];
-  btn.setAttribute("aria-pressed", cfg.add[k]);
-  calcularPlano();
-}
-function adicionaisMarcados(){ return P.adicionais.filter(function(a){ return cfg.add[a.k]; }); }
-function temAdicionais(){ return adicionaisMarcados().length > 0; }
-
-/* Linhas do plano: [rótulo, valor, tipo]  tipo: "m" mensal, "u" única, "c" adicional (valor na reunião) */
-function linhasPlano(){
-  const l = [cfg.ia
-    ? [P.nomes.crm + " · 50% off com IA", P.crmComIA, "m"]
-    : [P.nomes.crm, P.crm, "m"]];
-  if(cfg.ia)   l.push([P.nomes.ia, P.ia, "m"]);
-  if(cfg.impl) l.push([P.nomes.implCrm, P.implCrm, "u"]);
-  adicionaisMarcados().forEach(function(a){ l.push([a.nome, 0, "c"]); });
-  return l;
-}
-function totaisPlano(){
-  let mensal = 0, taxa = 0;
-  linhasPlano().forEach(function(x){ if(x[2] === "m") mensal += x[1]; else if(x[2] === "u") taxa += x[1]; });
-  mensal = Math.round(mensal * 100) / 100;
-  taxa   = Math.round(taxa * 100) / 100;
-  return { mensal:mensal, taxa:taxa, primeiro:Math.round((mensal + taxa) * 100) / 100 };
-}
-function valorLinha(x){ return x[2] === "m" ? brl(x[1]) + "/mês" : x[2] === "u" ? brl(x[1]) : "Na reunião"; }
-function calcularPlano(){
-  document.getElementById("sumLista").innerHTML = linhasPlano().map(function(x){
-    return '<li class="' + (x[2] === "m" ? "" : "taxa") + '"><span>' + x[0] + '</span><span>' + valorLinha(x) + '</span></li>';
-  }).join("");
-  const t = totaisPlano(), add = temAdicionais();
-  document.getElementById("basePreco").innerHTML = cfg.ia
-    ? '<s class="de">' + brl(P.crm) + '</s>' + brl(P.crmComIA) + '<small>/mês · 50% off com IA</small>'
-    : brl(P.crm) + '<small>/mês</small>';
-  document.getElementById("baseRow").classList.toggle("promo", cfg.ia);
-  document.getElementById("sumMensal").innerHTML     = brl(t.mensal) + "<small>/mês</small>";
-  document.getElementById("sumTaxa").textContent     = brl(t.taxa);
-  document.getElementById("sumPrimeiro").textContent = brl(t.primeiro);
-  document.getElementById("sumCall").hidden = !add;
-  document.getElementById("gateTxt").textContent = add
-    ? "Informe seu nome e WhatsApp: liberamos o total e agendamos sua reunião com nosso especialista."
-    : "Informe seu nome e WhatsApp: liberamos o total e enviamos a proposta em PDF no seu WhatsApp.";
-  document.getElementById("sumNota").textContent = add ? "🔒 Sem compromisso · Reunião pelo WhatsApp" : "🔒 Sem compromisso · Proposta em PDF na hora";
-  if(!PS.enviando) botaoPlano(add ? "Agendar reunião com especialista" : "Receber minha proposta no WhatsApp", false);
-  if(PS.pronto) agendarSync();
-}
-/* Preços e adicionais vêm da tabela central */
-function montarCalculadora(){
-  document.getElementById("iaPreco").innerHTML   = brl(P.ia) + "<small>/mês</small>";
-  document.getElementById("implPreco").innerHTML = brl(P.implCrm) + "<small>uma vez</small>";
-  document.getElementById("listaAdicionais").innerHTML = P.adicionais.map(function(a){
-    return '<button type="button" class="bld-chip" data-add="' + a.k + '" aria-pressed="false" title="' + a.desc + '" onclick="toggleAdicional(this)">' + a.nome + '</button>';
-  }).join("");
-}
-/* Plano em texto para o WhatsApp da LeadVox: pedido de reunião (com adicionais) ou plano B do PDF */
-function mensagemPlano(){
-  const l = linhasPlano(), t = totaisPlano();
-  const item = function(x){ return "  • " + x[0] + " — " + valorLinha(x); };
-  let msg = "Olá! Montei meu plano no site da *LeadVox*."
-          + "\n\n🧩 *Meu plano:*\n" + l.filter(function(x){ return x[2] === "m"; }).map(item).join("\n");
-  const impl = l.filter(function(x){ return x[2] === "u"; });
-  if(impl.length) msg += "\n\n🛠️ *Implementação (pagamento único):*\n" + impl.map(item).join("\n");
-  msg += "\n\n💰 *Mensalidade:* " + brl(t.mensal) + "/mês";
-  if(t.taxa) msg += "\n💳 *1º pagamento:* " + brl(t.primeiro) + " (implementação + 1ª mensalidade)";
-  const add = l.filter(function(x){ return x[2] === "c"; });
-  if(add.length) return msg + "\n\n➕ *Adicionais que me interessam:*\n" + add.map(function(x){ return "  • " + x[0]; }).join("\n")
-    + "\n\nQuero agendar a reunião para conhecer os valores dos adicionais.";
-  return msg + "\n\nPoderia me passar os próximos passos?";
-}
-/* Itens da proposta em PDF (só ferramenta, IA e implementações: com adicionais não há PDF) */
-function itensProposta(){
-  const it = [];
-  it.push({ nome: cfg.ia ? P.nomes.crm + " · 50% off com IA" : P.nomes.crm, desc: P.desc.crm, valor: cfg.ia ? P.crmComIA : P.crm, tipo:"m" });
-  if(cfg.ia){
-    it.push({ nome: P.nomes.ia, desc: P.desc.ia, valor: P.ia, tipo:"m" });
-  }
-  if(cfg.impl) it.push({ nome: P.nomes.implCrm, desc: P.desc.implCrm, valor: P.implCrm, tipo:"u" });
-  return it;
-}
-function tipoLoja(t){
-  PS.tipo = ["carro","moto","ambos"].indexOf(t) >= 0 ? t : "carro";
-  document.querySelectorAll(".tipo-loja button").forEach(function(b){ b.classList.toggle("on", b.dataset.tipo === PS.tipo); });
-  if(PS.liberado) lvSet("lv_tipo", PS.tipo);
-}
-function carregarGerador(){
-  if(window.LeadVoxProposta) return Promise.resolve();
-  return new Promise(function(ok, erro){
-    const sc = document.createElement("script"); sc.src = PROPOSTA_JS; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc);
-  });
-}
-function botaoPlano(txt, ocupado){
-  document.getElementById("btnPlanoTxt").textContent = txt;
-  document.getElementById("btnPlano").disabled = !!ocupado;
-}
-function waBonito(w){ const d = String(w).replace(/^55/, ""); return "(" + d.slice(0,2) + ") " + d.slice(2, d.length - 4) + "-" + d.slice(-4); }
-
-async function enviarPlano(){
-  if(PS.enviando) return;
-  if(!PS.liberado){   // precisa do WhatsApp para mandar a proposta
-    const g = document.getElementById("sumGate");
-    g.classList.remove("alerta"); void g.offsetWidth; g.classList.add("alerta");
-    g.scrollIntoView({ behavior:"smooth", block:"center" });
-    setTimeout(function(){ document.getElementById("pgNome").focus(); }, 400);
-    return;
-  }
-  clearTimeout(PS.timer); clearTimeout(PS.capTimer);
-  const ok = document.getElementById("sumOk"); ok.classList.remove("on");
-  if(temAdicionais()){   // com adicionais não há PDF: o cliente vai para a reunião com o closer
-    eventoPlano("reuniao");
-    abrirWhats(mensagemPlano());
-    ok.innerHTML = "<strong>✅ Pedido de reunião enviado!</strong>Abrimos o WhatsApp com o seu plano. Nosso especialista confirma o horário e apresenta os valores dos adicionais.";
-    ok.classList.add("on");
-    botaoPlano("Agendar reunião com especialista", false);
-    return;
-  }
-  PS.enviando = true;
-  botaoPlano("Gerando sua proposta...", true);
-  let pdf = null;
-  try{
-    await carregarGerador();
-    const t = totaisPlano();
-    pdf = await window.LeadVoxProposta.gerar({
-      modo:"plano", tipo: PS.tipo === "moto" ? "moto" : "carro",
-      cliente:{ nome: PS.nome, loja: PS.loja },
-      plano:{ itens: itensProposta(), mensal: t.mensal, taxa: t.taxa, primeiro: t.primeiro }
-    });
-    botaoPlano("Enviando para o seu WhatsApp...", true);
-    const corpo = payloadPlano("enviado");
-    corpo.pdfBase64 = pdf.base64; corpo.pdfNome = pdf.nome; corpo.numero = pdf.numero;
-    const ctrl = new AbortController(); const to = setTimeout(function(){ ctrl.abort(); }, 25000);
-    const r = await fetch(RESGATE_URL, { method:"POST", mode:"cors", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(corpo), signal: ctrl.signal });
-    clearTimeout(to);
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    const url = URL.createObjectURL(pdf.blob);
-    ok.innerHTML = "<strong>✅ Proposta enviada!</strong>A proposta " + (PS.loja ? "da <b>" + PS.loja.replace(/</g, "&lt;") + "</b> " : "")
-      + "está chegando no seu WhatsApp " + waBonito(PS.wa) + ". Se preferir, baixe agora:"
-      + '<div class="acoes"><a href="' + url + '" download="' + pdf.nome + '">⬇️ Baixar PDF</a>'
-      + '<a href="https://wa.me/' + LV.whats + '?text=' + encodeURIComponent("Olá! Acabei de receber a proposta " + pdf.numero + " pelo site e quero conversar.") + '" target="_blank" rel="noopener">💬 Falar agora</a></div>';
-    ok.classList.add("on");
-    botaoPlano("Enviar de novo", false);
-  }catch(e){
-    console.warn("Proposta:", e);
-    // plano B: manda o plano em texto direto para o WhatsApp da LeadVox, como antes
-    eventoPlano("enviado");
-    abrirWhats(mensagemPlano());
-    if(pdf){
-      const url = URL.createObjectURL(pdf.blob);
-      ok.innerHTML = '<strong>Abrimos o WhatsApp para você.</strong>Não conseguimos enviar a proposta automaticamente, mas você pode baixá-la aqui:<div class="acoes"><a href="' + url + '" download="' + pdf.nome + '">⬇️ Baixar PDF</a></div>';
-      ok.classList.add("on");
-    }
-    botaoPlano("Receber minha proposta no WhatsApp", false);
-  }
-  PS.enviando = false;
-}
-
-/* ── PROPOSTA + RESGATE
-   1) O total fica desfocado até a pessoa informar nome e WhatsApp.
-   2) Ao clicar em "Ver valor", o total aparece e a proposta em PDF
-      vai para o WhatsApp dela (evento "enviado").
-   3) Se ela digitar nome e WhatsApp e NÃO clicar, o site já guarda uma proposta de resgate
-      (mesmos valores, sem desconto) no N8N (evento "capturado"). Se em alguns minutos
-      ela não tiver enviado, o N8N manda o resgate no WhatsApp dela.
-   4) Com adicionais marcados não há PDF: o evento vai sem proposta e o caminho é a reunião. */
-const RESGATE_URL = "https://n8n.leadvox.com.br/webhook/plano-site";   // n8n novo (VPS)
-const PROPOSTA_JS = "/proposta/proposta-leadvox.js";   // gerador do PDF (pasta /proposta do site)
-const PS = { sid: Math.random().toString(36).slice(2, 10), liberado:false, pronto:false, nome:"", wa:"", loja:"", tipo:"carro",
-             timer:null, capTimer:null, capturado:"", ultimoCap:"", enviando:false };
-
-function lvGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-function lvSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
-
-function destrancar(){
-  PS.liberado = true;
-  document.getElementById("sumGate").classList.add("oculto");
-  const tt = document.getElementById("sumTotais");
-  tt.classList.remove("trancado"); tt.removeAttribute("aria-hidden");
-}
-function lerFormulario(){
-  const nome = document.getElementById("pgNome").value.trim(), wa = document.getElementById("pgWa").value.replace(/\D/g, "");
-  return { nome: nome, wa: "55" + wa, okNome: nome.length >= 2, okWa: wa.length === 10 || wa.length === 11 };
-}
-function liberarTotal(){
-  const f = lerFormulario();
-  document.getElementById("pgNome").classList.toggle("err", !f.okNome);
-  document.getElementById("pgWa").classList.toggle("err", !f.okWa);
-  if(!f.okNome || !f.okWa) return;
-  if(document.getElementById("pgHp").value) return;   // robô
-  clearTimeout(PS.capTimer);
-  PS.nome = f.nome; PS.wa = f.wa;
-  lvSet("lv_nome", f.nome); lvSet("lv_wa", f.wa);
-  destrancar();
-  enviarPlano();   // já manda a proposta para o WhatsApp
-}
-function payloadPlano(evento){
-  const t = totaisPlano();
-  return { evento:evento, sid:PS.sid, nome:PS.nome, whatsapp:PS.wa, loja:PS.loja, tipo:PS.tipo, pagina:location.href,
-    plano:{ itens: linhasPlano().map(function(x){ return { nome:x[0], valor:x[1], tipo:x[2] }; }),
-            mensal:t.mensal, taxa:t.taxa, primeiro:t.primeiro } };
-}
-function eventoPlano(evento){   // evento leve, sem PDF
-  try{
-    fetch(RESGATE_URL, { method:"POST", mode:"cors", keepalive:true, headers:{ "Content-Type":"application/json" }, body: JSON.stringify(payloadPlano(evento)) })
-      .catch(function(e){ console.warn("Plano:", e); });
-  }catch(e){}
-}
-
-/* Proposta de resgate: os mesmos valores do plano montado, sem desconto */
-async function capturar(evento){
-  if(PS.liberado || PS.enviando || !PS.wa) return;
-  PS.ultimoCap = JSON.stringify(payloadPlano("x").plano) + PS.wa;
-  if(temAdicionais()){ eventoPlano(evento); PS.capturado = PS.wa; return; }   // adicionais: sem PDF, vai para a reunião
-  try{
-    await carregarGerador();
-    const t = totaisPlano();
-    const pdf = await window.LeadVoxProposta.gerar({
-      modo:"plano", tipo: PS.tipo === "moto" ? "moto" : "carro", cliente:{ nome: PS.nome, loja: PS.loja },
-      intro: "{nome}, você montou este plano no nosso site. Separamos a proposta para você começar quando quiser.",
-      plano:{ itens: itensProposta(), mensal: t.mensal, taxa: t.taxa, primeiro: t.primeiro }
-    });
-    if(PS.liberado) return;   // enviou a proposta normal enquanto gerava
-    const corpo = payloadPlano(evento);
-    corpo.pdfBase64 = pdf.base64; corpo.pdfNome = pdf.nome; corpo.numero = pdf.numero;
-    fetch(RESGATE_URL, { method:"POST", mode:"cors", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(corpo) })
-      .catch(function(e){ console.warn("Resgate:", e); });
-    PS.capturado = PS.wa;
-  }catch(e){ console.warn("Resgate:", e); }
-}
-function aoDigitar(){
-  if(PS.liberado) return;
-  const f = lerFormulario();
-  clearTimeout(PS.capTimer);
-  if(!f.okNome || !f.okWa || document.getElementById("pgHp").value) return;
-  PS.capTimer = setTimeout(function(){
-    PS.nome = f.nome; PS.wa = f.wa;
-    capturar(PS.capturado === f.wa ? "atualizado" : "capturado");
-  }, 1800);
-}
-/* Plano mudou depois da captura (e antes de enviar): atualiza a proposta de resgate */
-function agendarSync(){
-  if(PS.liberado || !PS.capturado) return;
-  clearTimeout(PS.timer);
-  PS.timer = setTimeout(function(){
-    if(JSON.stringify(payloadPlano("x").plano) + PS.wa !== PS.ultimoCap) capturar("atualizado");
-  }, 3000);
-}
-document.getElementById("pgWa").addEventListener("input", function(){
-  let v = this.value.replace(/\D/g,"").slice(0,11);
-  if(v.length > 7)      v = "("+v.slice(0,2)+") "+v.slice(2,7)+"-"+v.slice(7);
-  else if(v.length > 2) v = "("+v.slice(0,2)+") "+v.slice(2);
-  else if(v.length > 0) v = "("+v;
-  this.value = v;
-  aoDigitar();
-});
-document.getElementById("pgNome").addEventListener("input", aoDigitar);
-
-montarCalculadora();
-calcularPlano();
-/* Quem já deixou nome e WhatsApp no site só encontra os campos preenchidos (o total continua travado) */
-(function(){
-  const n = lvGet("lv_nome"), w = lvGet("lv_wa");
-  if(n && w && /^55\d{10,11}$/.test(w)){
-    const d = w.slice(2);
-    document.getElementById("pgNome").value = n;
-    document.getElementById("pgWa").value = "(" + d.slice(0,2) + ") " + d.slice(2, d.length - 4) + "-" + d.slice(-4);
-  }
-  PS.pronto = true;
-})();
 
 // ── MODAL
 function openModal(){document.getElementById("modal").classList.add("open");}
