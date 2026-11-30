@@ -29,10 +29,16 @@
         resumo: "Para operações grandes, com integrações e telefonia.",
         itens: ["Tudo do Pro", "Comunicados", "Integrações de IA", "Histórico dos agentes de IA", "Relacionamento", "Agendamento público", "Catálogo de produtos", "Cobranças (pagamentos)", "Comentários das redes sociais", "Protocolos", "Registro de chamadas, WaVoIP e WebPhone (SIP)", "API externa", "Google Calendar, WooCommerce e Nuvemshop", "Aplicativos personalizados"] }
     ],
+    testeDias: 7,             // teste grátis dos 3 planos (Super Admin → Planos)
+    /* Créditos de IA (Super Admin → IA da plataforma → pacotes): usados pelos Agentes de IA dos planos Pro e Business */
+    pacotesIA: [
+      { nome: "IA Start", preco: 197.00, credito: 220.00, uso: "até 30 atendimentos/dia" },
+      { nome: "IA Plus",  preco: 497.00, credito: 600.00, uso: "até 100 atendimentos/dia" },
+      { nome: "IA Max",   preco: 997.00, credito: 1200.00, uso: "até 200 atendimentos/dia" }
+    ],
     ia: {
-      nome: "IA SDR LeadVox",
-      preco: 659.97,
-      desc: "Nossa equipe monta um agente de IA com o jeito da sua empresa: atende, qualifica, mostra o estoque, agenda e passa o cliente pronto para o vendedor, 24h no seu WhatsApp."
+      nome: "IA SDR LeadVox personalizada",
+      desc: "Prefere que a gente monte tudo? Nossa equipe cria um agente de IA com o jeito da sua empresa: atende, qualifica, mostra o estoque, agenda e passa o cliente pronto para o vendedor, 24h no seu WhatsApp."
     },
     /* Serviços: valores apresentados na reunião */
     adicionais: [
@@ -78,6 +84,11 @@
     + '.lvp-ia{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:center;margin-top:16px}'
     + '.lvp-ia .v{margin:4px 0}'
     + '.lvp-add{margin-top:16px}'
+    + '.lvp-pac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'
+    + '.lvp-pac div{border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}'
+    + '.lvp-pac .pv{font-size:1.3rem;font-weight:800;color:var(--green,#2be87b)}'
+    + '.lvp-pac small{font-size:.8rem;color:var(--muted,#6b7fa8);line-height:1.4}'
+    + '.lvp-teste{font-size:.8rem;font-weight:700;color:var(--green,#2be87b);margin:6px 0 0}'
     + '.lvp-add p{font-size:.9rem;color:var(--muted,#6b7fa8);margin:6px 0 12px;line-height:1.5}'
     + '.lvp-chips{display:flex;flex-wrap:wrap;gap:8px}'
     + '.lvp-chips span{font-size:.82rem;padding:6px 12px;border-radius:999px;border:1px solid var(--border,rgba(255,255,255,.12))}'
@@ -85,7 +96,7 @@
     + '.lvp-out:hover{border-color:var(--green,#2be87b);color:var(--green,#2be87b)}'
     + '.lvp-obs{text-align:center;font-size:.85rem;color:var(--muted,#6b7fa8);margin-top:18px;line-height:1.6}'
     + '.lvp-obs a{color:inherit}'
-    + '@media(max-width:900px){.lvp-grid{grid-template-columns:1fr}.lvp-ia{grid-template-columns:1fr}.lvp-card .v{font-size:1.7rem}}';
+    + '@media(max-width:900px){.lvp-grid{grid-template-columns:1fr}.lvp-ia{grid-template-columns:1fr}.lvp-pac{grid-template-columns:1fr}.lvp-card .v{font-size:1.7rem}}';
 
   function render(el){
     if(!document.getElementById("lvp-css")){
@@ -99,6 +110,7 @@
         + (p.destaque ? '<span class="lvp-selo">' + esc(p.destaque) + '</span>' : '')
         + '<div class="k">Plano</div><h3>' + esc(p.nome) + '</h3>'
         + '<div class="v">' + brl(p.preco) + '<small>/mês</small></div>'
+        + '<div class="lvp-teste">🎁 ' + P.testeDias + ' dias grátis para testar</div>'
         + '<div class="de">' + esc(p.resumo) + '</div>'
         + '<div class="lvp-cap"><span>👥 ' + p.usuarios + ' usuários</span><span>📱 ' + p.conexoes + (p.conexoes === 1 ? ' conexão' : ' conexões') + '</span></div>'
         + '<ul>' + p.itens.map(function(i){ return '<li>' + esc(i) + '</li>'; }).join("") + '</ul>'
@@ -110,14 +122,19 @@
       +   (home ? '' : '<div class="lvp-h"><span class="tag">Planos</span><h2>Escolha seu plano<br>e comece hoje</h2>'
       +     '<p>Planos mensais, pré-pagos e sem fidelidade. Você cria a conta, conecta o WhatsApp e começa a atender.</p></div>')
       +   '<div class="lvp-grid">' + cards + '</div>'
-      +   '<div class="lvp-card lvp-ia"><div><div class="k">Opcional · à parte</div><h3>' + esc(P.ia.nome) + '</h3>'
-      +     '<div class="v">' + brl(P.ia.preco) + '<small>/mês</small></div>'
+      +   '<div class="lvp-card lvp-add"><div class="k">Créditos de IA · para os Agentes de IA do Pro e do Business</div>'
+      +     '<p>A IA atende com créditos: você recarrega o pacote que combina com o seu volume e acompanha o saldo no painel.</p>'
+      +     '<div class="lvp-pac">' + P.pacotesIA.map(function(k){
+              return '<div><strong>' + esc(k.nome) + '</strong><span class="pv">' + brl(k.preco) + '</span>'
+                + '<small>' + brl(k.credito) + ' em créditos · ' + esc(k.uso) + '</small></div>';
+            }).join("") + '</div></div>'
+      +   '<div class="lvp-card lvp-ia"><div><div class="k">Opcional · sob medida</div><h3>' + esc(P.ia.nome) + '</h3>'
       +     '<div class="de">' + esc(P.ia.desc) + '</div></div>'
       +     '<div><a class="btn-primary lvp-go" href="' + wa + '" target="_blank" rel="noopener noreferrer">Quero a proposta da IA no WhatsApp</a></div></div>'
       +   '<div class="lvp-card lvp-add"><div class="k">Serviços da nossa equipe</div>'
       +     '<p>Implementação, site, tráfego pago e outros serviços. Os valores são apresentados na conversa com nosso especialista, de acordo com o que a sua operação precisa.</p>'
       +     '<div class="lvp-chips">' + P.adicionais.map(function(a){ return '<span title="' + esc(a.desc) + '">' + esc(a.nome) + '</span>'; }).join("") + '</div></div>'
-      +   '<p class="lvp-obs">Pré-pago · sem fidelidade · garantia de ' + P.garantiaDias + ' dias. Já é cliente? <a href="' + P.login + '" target="_blank" rel="noopener">Entrar</a> · Dúvidas? <a href="' + P.ajuda + '" target="_blank" rel="noopener">Central de ajuda</a></p>'
+      +   '<p class="lvp-obs">' + P.testeDias + ' dias grátis · pré-pago · sem fidelidade · garantia de ' + P.garantiaDias + ' dias. Já é cliente? <a href="' + P.login + '" target="_blank" rel="noopener">Entrar</a> · Dúvidas? <a href="' + P.ajuda + '" target="_blank" rel="noopener">Central de ajuda</a></p>'
       + '</div>';
   }
   P.render = render;
