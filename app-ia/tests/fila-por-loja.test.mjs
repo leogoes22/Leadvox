@@ -77,3 +77,10 @@ test('painel: cada usuário do rodízio ganha o campo Loja e ele é salvo junto'
  const js=readFileSync(new URL('../public/painel.js',import.meta.url),'utf8');
  assert.match(js,/data-vloja=/);assert.match(js,/e\.target\.dataset\.vloja/);assert.match(js,/loja: s\.loja|loja: v\.loja|\.loja/);
 });
+
+test('no Simulador (sem __lojaRod declarado) o bloco não dá erro e ainda escolhe a loja', () => {
+ for(const k of Object.keys(sd))delete sd[k];
+ const d=dep([V(1,'Ana','Matriz'),V(3,'Caio','Filial')]);
+ const rodar=(tel)=>new Function('$','$getWorkflowStaticData','r','humano','setor','filaId','norm','s','__ac','__acFila',F.ESCOLHER_LOJA_DEP+'\nreturn {loja:__lojaDep};')(()=>({first:()=>({json:{}})}),()=>sd,{conta:'x',tel,transf:{}},true,d,62,norm,s,false,false).loja;
+ assert.deepEqual([rodar('1'),rodar('2'),rodar('3')],['Matriz','Filial','Matriz']);
+});

@@ -30,7 +30,7 @@ if (!(__ac && !__acFila) && humano && !(r.transf.pessoa && r.transf.pessoa.id) &
     const __ksD = Object.keys(__sdD.carteiraLojaDepIag); if (__ksD.length > 3000) { const __limD = Date.now() - 90 * 864e5; __ksD.forEach(k => { if ((__sdD.carteiraLojaDepIag[k].ts || 0) < __limD) delete __sdD.carteiraLojaDepIag[k]; }); }
     __lojaDep = __lojaEsc || 'Sem loja';
     setor = { ...setor, vendedores: setor.vendedores.filter(v => __ln(v) === __lojaEsc), __loja: __lojaDep };
-    if (!__lojaRod) __lojaRod = { nome: __lojaDep, carteira: __jaEra };
+    if (typeof __lojaRod !== 'undefined' && !__lojaRod) __lojaRod = { nome: __lojaDep, carteira: __jaEra };   // o Simulador não tem __lojaRod
   }
 }
 `;
