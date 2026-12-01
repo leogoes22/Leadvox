@@ -112,8 +112,8 @@ test('banco: lv_motor_autocerto só para o n8n (service_role) e anotado no contr
 test('painel: chave "Enviar o lead para o AutoCerto" com o setor, salva em avisos.autocerto', () => {
  const html=ler('../public/index.html'),js=ler('../public/painel.js');
  assert.match(html,/id="cpAc"/);assert.match(html,/id="cpAcSetor"/);assert.match(html,/id="cpAcBox" hidden/);
- assert.match(js,/autocerto: \{ ativo: false, setor: '', codigoMidia: 12, interesse: 2 \}/);
- assert.match(js,/autocerto: \{ codigoMidia: 12, interesse: 2, \.\.\.\(\(c\.avisos \|\| \{\}\)\.autocerto \|\| \{\}\), ativo: ligado\('cpAc'\), setor: \$\('cpAcSetor'\)\.value \}/);
+ assert.match(js,/autocerto: \{ ativo: false, setor: '', codigoMidia: 12, interesse: 2, transferir: false \}/);
+ assert.match(js,/autocerto: \{ codigoMidia: 12, interesse: 2, \.\.\.\(\(c\.avisos \|\| \{\}\)\.autocerto \|\| \{\}\), ativo: ligado\('cpAc'\), setor: \$\('cpAcSetor'\)\.value, transferir: \$\('cpAcModo'\)\.value === 'fila' \}/);
  assert.match(js,/conecte o AutoCerto em Credenciais de API → Estoque/);
  assert.match(js,/\$\('cpAcBox'\)\.hidden = !ligado\('cpAc'\)/);
 });

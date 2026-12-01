@@ -584,7 +584,7 @@ function configPadrao(tipo, nome) {
     setores: [], transferencia: { mensagem: '' },
     followup: { ativo: false, toques: [{ minutos: 60, texto: '' }, { minutos: 1440, texto: '' }], janelaIni: '09:00', janelaFim: '20:00' },
     crm: { oportunidade: tipo !== 'suporte', etapaId: null, etiquetas: true },
-    avisos: { retomada: { ativo: false, texto: '' }, gerente: { ativo: false, whatsapp: '', quando: 'equipe' }, vendedor: { ativo: false, iaContinua: false }, autocerto: { ativo: false, setor: '', codigoMidia: 12, interesse: 2 }, resumo: { ativo: false, whatsapp: '', hora: 19 } }
+    avisos: { retomada: { ativo: false, texto: '' }, gerente: { ativo: false, whatsapp: '', quando: 'equipe' }, vendedor: { ativo: false, iaContinua: false }, autocerto: { ativo: false, setor: '', codigoMidia: 12, interesse: 2, transferir: false }, resumo: { ativo: false, whatsapp: '', hora: 19 } }
   };
 }
 function mesclar(pad, c) {
@@ -1158,7 +1158,7 @@ function desenharComportamento() {
   { const setAc = String(av.autocerto?.setor || ''), nomes = (Array.isArray(c.setores) ? c.setores : []).map(x => String((x && x.nome) || '').trim()).filter(Boolean);
     if (setAc && !nomes.includes(setAc)) nomes.push(setAc);
     $('cpAcSetor').innerHTML = '<option value="">Toda passagem para a equipe</option>' + nomes.map(n => `<option value="${esc(n)}">Só para ${esc(n)}</option>`).join('');
-    $('cpAcSetor').value = setAc; sw('cpAc', av.autocerto?.ativo); }
+    $('cpAcSetor').value = setAc; $('cpAcModo').value = av.autocerto?.transferir === true ? 'fila' : 'acompanha'; sw('cpAc', av.autocerto?.ativo); }
   sw('cpGrupo', av.grupo?.ativo); $('cpGrupoId').value = av.grupo?.id || (c.regras || {}).grupo || ''; $('cpGrupoQuando').value = av.grupo?.quando || 'equipe';
   sw('cpRes', av.resumo?.ativo); $('cpResZap').value = av.resumo?.whatsapp || ''; $('cpResHora').value = String(av.resumo?.hora || 19);
   $('cpLimH').value = lim.hora || 25; $('cpLimD').value = lim.dia || 50;
@@ -1272,7 +1272,7 @@ $('agComportamento').onsubmit = async e => {
       avisos: { ...(c.avisos || {}), retomada: { ativo: ligado('cpRet'), texto: $('cpRetTxt').value.trim() },
         gerente: { ativo: ligado('cpGer'), whatsapp: zap('cpGerZap'), quando: $('cpGerQuando').value },
         vendedor: { ativo: ligado('cpVend'), iaContinua: $('cpVendModo').value === 'continua' },
-        autocerto: { codigoMidia: 12, interesse: 2, ...((c.avisos || {}).autocerto || {}), ativo: ligado('cpAc'), setor: $('cpAcSetor').value },
+        autocerto: { codigoMidia: 12, interesse: 2, ...((c.avisos || {}).autocerto || {}), ativo: ligado('cpAc'), setor: $('cpAcSetor').value, transferir: $('cpAcModo').value === 'fila' },
         resumo: { ativo: ligado('cpRes'), whatsapp: zap('cpResZap'), hora: Number($('cpResHora').value) },
         grupo: { ativo: ligado('cpGrupo'), id: grupoId, quando: $('cpGrupoQuando').value } },
       // o mesmo grupo vale para a ação "Avisar no grupo" das regras, se lá ainda estiver vazio
