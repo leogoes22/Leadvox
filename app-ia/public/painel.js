@@ -1333,7 +1333,7 @@ function desenharSetores() {
     <label for="sD${i}">Como o cliente chega aos usuários</label>
     <select id="sD${i}" data-c="distribuicao"><option value="fila">Fila do departamento: fica pendente e quem aceitar primeiro pega</option>
       <option value="rodizio" ${s.distribuicao === 'rodizio' ? 'selected' : ''}>Rodízio: um cliente para cada usuário, na ordem</option></select>
-    ${s.distribuicao !== 'rodizio' ? '' : `<div style="margin-top:6px">${us.length ? us.map(u => { const v = s.vendedores.find(x => String(x.id) === String(u.id)); return `<div class="vend-lin"><label class="check-lin" style="margin-top:6px"><input type="checkbox" data-vend="${esc(u.id)}" ${v ? 'checked' : ''}> ${esc(u.name)}</label>${v ? `<input data-vzap="${esc(u.id)}" inputmode="numeric" maxlength="15" placeholder="WhatsApp do usuário: 5521999999999" value="${esc(v.whatsapp || '')}" aria-label="WhatsApp de ${esc(u.name)}">` : ''}</div>`; }).join('')
+    ${s.distribuicao !== 'rodizio' ? '' : `<div style="margin-top:6px">${us.length ? us.map(u => { const v = s.vendedores.find(x => String(x.id) === String(u.id)); return `<div class="vend-lin"><label class="check-lin" style="margin-top:6px"><input type="checkbox" data-vend="${esc(u.id)}" ${v ? 'checked' : ''}> ${esc(u.name)}</label>${v ? `<input data-vzap="${esc(u.id)}" inputmode="numeric" maxlength="15" placeholder="WhatsApp do usuário: 5521999999999" value="${esc(v.whatsapp || '')}" aria-label="WhatsApp de ${esc(u.name)}"><input data-vloja="${esc(u.id)}" list="rgLojasDep${i}" maxlength="30" placeholder="Loja (opcional): Matriz, Filial…" value="${esc(v.loja || '')}" aria-label="Loja de ${esc(u.name)}">` : ''}</div>`; }).join('') + `<datalist id="rgLojasDep${i}">${[...new Set(s.vendedores.map(x => limpaNome(x.loja || '')).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('')}</datalist><p class="muted" style="font-size:13px;margin-top:6px">Loja (opcional): para dividir o departamento em lojas (ex.: Matriz e Filial), escreva a loja de cada usuário. O cliente novo alterna entre as lojas e, dentro de cada loja, entre os usuários dela. Deixe em branco se não tem lojas.</p>`
       : '<p class="muted" style="font-size:13px">Conecte a LeadVox em Credenciais de API para escolher os usuários.</p>'}
       <p class="muted" style="font-size:13px;margin-top:6px">${s.vendedores.length ? 'Ordem: ' + s.vendedores.map(v => esc(v.nome)).join(' → ') + ' → e começa de novo. O ticket vai direto para o usuário. Cliente que volta fica com o mesmo usuário. Quem não está marcado nunca recebe por aqui (nem pela IA, nem pelo plugin).' : 'Marque os usuários deste departamento, na ordem em que devem receber. Só eles recebem.'}</p>
       <label for="sP${i}">Transferir pelo plugin</label>
@@ -1348,8 +1348,8 @@ function desenharSetores() {
   desenharPadrao();
 }
 $('rgSetores').addEventListener('input', e => {
-  const row = e.target.closest('[data-i]'), k = e.target.dataset.c; if (!row || (!k && !e.target.dataset.vzap) || k === 'distribuicao') return;
-  const s = setoresEd[+row.dataset.i]; if (e.target.dataset.vzap) { const v = s.vendedores.find(x => String(x.id) === e.target.dataset.vzap); if (v) v.whatsapp = e.target.value; marcarRg(); return; } s[k] = e.target.value;
+  const row = e.target.closest('[data-i]'), k = e.target.dataset.c; if (!row || (!k && !e.target.dataset.vzap && !e.target.dataset.vloja) || k === 'distribuicao') return;
+  const s = setoresEd[+row.dataset.i]; if (e.target.dataset.vloja) { const v = s.vendedores.find(x => String(x.id) === e.target.dataset.vloja); if (v) v.loja = e.target.value; marcarRg(); return; } if (e.target.dataset.vzap) { const v = s.vendedores.find(x => String(x.id) === e.target.dataset.vzap); if (v) v.whatsapp = e.target.value; marcarRg(); return; } s[k] = e.target.value;
   if (k === 'nome') { const d = (listas.departamentos || []).find(x => semAc(x.name) === semAc(e.target.value)); if (d) { s.filaId = String(d.id); row.querySelector('[data-c="filaId"]').value = d.id; } desenharPadrao(); }
 });
 $('rgSetores').addEventListener('change', e => {
@@ -1577,7 +1577,7 @@ $('agAcoes').onsubmit = async e => {
     if (ruins.length) throw Error('Corrija as ações em vermelho antes de salvar.');
     const padrao = $('rgPadrao').value;
     const setores = setoresAtuais().map(s => ({ nome: limpaNome(s.nome), filaId: Number(String(s.filaId).replace(/\D/g, '')) || null, quando: s.quando || '', padrao: semAc(s.nome) === semAc(padrao),
-      distribuicao: s.distribuicao === 'rodizio' ? 'rodizio' : 'fila', vendedores: s.distribuicao === 'rodizio' ? s.vendedores.map(v => ({ id: Number(v.id), nome: v.nome, whatsapp: zap55(v.whatsapp) })).filter(v => v.id) : [],
+      distribuicao: s.distribuicao === 'rodizio' ? 'rodizio' : 'fila', vendedores: s.distribuicao === 'rodizio' ? s.vendedores.map(v => ({ id: Number(v.id), nome: v.nome, whatsapp: zap55(v.whatsapp), loja: limpaNome(v.loja || '').slice(0, 30) })).filter(v => v.id) : [],
       trocaMin: s.distribuicao === 'rodizio' && [15, 20, 30, 40, 50, 60].includes(Number(s.trocaMin)) ? Number(s.trocaMin) : 0,
       pluginEscolha: s.distribuicao === 'rodizio' && s.pluginEscolha === 'escolher' ? 'escolher' : 'fila', grupo: limpaNome(s.grupo || '').slice(0, 40) }));
     const grupoRuim = setores.find(s => s.grupo && setores.some(o => semAc(o.nome) === semAc(s.grupo)));
