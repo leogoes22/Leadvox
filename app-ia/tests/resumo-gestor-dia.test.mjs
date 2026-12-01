@@ -54,7 +54,7 @@ test('aplicar: REL Contar conta vendedor e fim do follow-up; Resumo ganha o nó 
   {name:'Redis Uso',parameters:{keyPattern:'=uso_iag_*_{{ '+velho+' }}'}},{name:'Redis Atividade',id:'1',position:[0,0],parameters:{operation:'keys',keyPattern:'atv_iag_*'},credentials:{redis:{id:'r'}}},
   {name:'Redis Enviados',position:[100,0],parameters:{}}],connections:{'Redis Enviados':{main:[[{node:'Montar Resumos',type:'main',index:0}]]}}};
  const out=G.aplicarResumoGestor({atend,resumo});
- assert.match(out.atend.nodes[0].parameters.jsCode,/vend_' \+ slug\(tr\.vendedor\.nome\)/);
+ assert.match(out.atend.nodes[0].parameters.jsCode,/'vend_' \+ String\(tr\.vendedor\.nome\)/);
  assert.match(out.atend.nodes[0].parameters.jsCode,/fim_followup/);
  const nf=out.resumo.nodes.find(n=>n.name==='Redis Follow-ups');
  assert.equal(nf.parameters.keyPattern,'iag_fu_*');assert.deepEqual(nf.credentials,{redis:{id:'r'}});assert.notEqual(nf.id,'1');

@@ -17,7 +17,7 @@ const TROCAS_REL = {
   ["  m.push(tr.humano ? 'transferidos' : 'passagens');\n  m.push('setor_' + slug(tr.setor));\n",
    "  m.push(tr.humano ? 'transferidos' : 'passagens');\n  m.push('setor_' + slug(tr.setor));\n" +
    "  // " + MARCA_RG + ": quem recebeu no rodízio e se foi por falta de resposta ao follow-up\n" +
-   "  if (tr.humano && tr.vendedor && Number(tr.vendedor.id) > 0 && tr.vendedor.nome) m.push('vend_' + slug(tr.vendedor.nome));\n" +
+   "  if (tr.humano && tr.vendedor && Number(tr.vendedor.id) > 0 && tr.vendedor.nome) m.push('vend_' + String(tr.vendedor.nome).trim().toLowerCase().replace(/\\s+/g, '-').replace(/[^\\p{L}\\p{N}-]/gu, '').slice(0, 30));\n" +
    "  let __pgR = null; try { __pgR = $('Entrada').first().json.passagem; } catch (e) {}\n" +
    "  if (tr.humano && __pgR && __pgR.deTipo === 'followup_fim') m.push('fim_followup');\n"]
  ]
