@@ -1,4 +1,5 @@
 import {createAccountApi,n8nDaConta,AMBIENTE} from './account-api.mjs';
+import {createGestorApi} from './gestor-api.mjs';
 import {renderFiel,lojaDemoFiel,MODELOS_FIEIS} from './site-fiel.mjs';
 import {principalDe} from './integrations/dominio.mjs';
 // endereços do próprio painel: nunca são domínio de loja
@@ -14,7 +15,8 @@ const PLUGIN_PAGINAS=new Set(['/vendedor','/vendedor.html','/vendedor.js']);
 // Painel dentro da nova LeadVox (ZPro): só a página do painel pode abrir em iframe, e só nos endereços da lista (EMBED_ORIGENS, separados por vírgula).
 // Padrão: crm.leadvox.com.br. Outro endereço de CRM de cliente entra pela variável, sem mexer no código. O resto do painel continua sem iframe.
 const EMBED_ORIGENS=(process.env.EMBED_ORIGENS||'https://crm.leadvox.com.br').split(',').map(s=>s.trim()).filter(o=>/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(o));
-const PAINEL_PAGINAS=new Set(['/','/index.html']);
+// Gestor Auto (app global da nova LeadVox) também abre dentro do CRM, nos mesmos endereços.
+const PAINEL_PAGINAS=new Set(['/','/index.html','/gestor','/gestor.html']);
 const PLUGIN_ACOES=new Set(['contexto','pausar','devolver','agendar','cancelar','estoque','enviar_carro','proposta','orcamento','fila','transferir','fechar']);
 // proposta comercial / orçamento de serviços (segmentos que não são de veículos): itens com quantidade e preço, e as condições
 function camposOrcamento(b,txt){
@@ -53,6 +55,7 @@ function camposProposta(b,txt){
 }
 export function createApp(options={}) {
  const accountApi=createAccountApi(options),fetchImpl=options.fetchImpl||fetch;
+ const gestorApi=createGestorApi({fetchImpl,zpro:options.zpro,chaveServico:options.chaveServico,segredo:options.segredoGestor,leadvoxBase:options.leadvoxBase,n8nBase:options.n8nBase});
  const pedidosPlugin=new Map(); // limite por IP: 30 pedidos por minuto
  return http.createServer(async(req,res)=>{
   const caminho=new URL(req.url,'http://localhost').pathname;
@@ -61,6 +64,7 @@ export function createApp(options={}) {
   const headers={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=("https://chat.leadvox.com.br"), geolocation=()','Content-Security-Policy':"default-src 'self'; script-src 'self' https://chat.leadvox.com.br; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; frame-src https://leadvox.com.br https://chat.leadvox.com.br; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors "+quadro,'Cache-Control':'no-store'};
   Object.entries(headers).forEach(([k,v])=>res.setHeader(k,v));
   if(caminho==='/api/plugin')return plugin(req,res);
+  if(await gestorApi(req,res,caminho))return;
   if(await accountApi(req,res,caminho))return;
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405,{'Allow':'GET, HEAD'});return res.end('Método não permitido');}
   let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);}catch{res.writeHead(400);return res.end('Endereço inválido');}
@@ -80,6 +84,7 @@ export function createApp(options={}) {
    }
   }
   if(pathname==='/vendedor')pathname='/vendedor.html';
+  if(pathname==='/gestor')pathname='/gestor.html';
   // site da loja: /s/<conta>/ abre o modelo escolhido no painel (public/site/loja.html lê os dados de /api/site/dados)
   const rotaSite=pathname.match(/^\/s\/([a-z0-9-]{3,60})(?:\/([a-z0-9-]{1,40}\.html)?)?$/);
   if(rotaSite){

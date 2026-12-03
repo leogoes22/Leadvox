@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestor Auto · LeadVox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/gestor.css">
+<script src="/gestor.js" defer></script>
+</head>
+<body>
+<main class="g">
+ <div class="topo">
+  <div>
+   <h1>Gestor Auto</h1>
+   <p class="mut">Rotina comercial, avisos e Sentinela · trabalha junto com a IA nativa da loja</p>
+  </div>
+  <div class="esp"></div>
+  <span id="status" class="pill">Carregando…</span>
+ </div>
+ <div id="erroGeral" class="erro" hidden></div>
+ <div id="leitura" class="aviso" hidden>Você pode ver a configuração. Só o administrador da loja pode mudar.</div>
+ <div id="app" hidden>
+  <div class="abas" role="tablist">
+   <button class="aba on" data-aba="rotina" role="tab">Rotina</button>
+   <button class="aba" data-aba="avisos" role="tab">Avisos e Sentinela</button>
+   <button class="aba" data-aba="config" role="tab">Configurar</button>
+  </div>
+  <section id="aba-rotina"></section>
+  <section id="aba-avisos" hidden></section>
+  <section id="aba-config" hidden></section>
+  <div class="rodape"><span id="salvoMsg" class="mut"></span><button id="salvar" class="bt pri">Salvar alterações</button></div>
+ </div>
+</main>
+</body>
+</html>
