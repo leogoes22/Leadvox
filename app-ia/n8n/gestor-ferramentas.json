@@ -1,0 +1,1154 @@
+{
+ "name": "GESTOR AUTO · Ferramentas da IA (estoque e lead)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## GESTOR AUTO · Ferramentas da IA nativa (todas as lojas)\nUm fluxo só para todas as lojas: cada loja manda a própria chave na URL (?k=). A configuração (estoque, destino do lead, conexão com a LeadVox, senhas) vem do Gestor Auto, guardada no Supabase do painel (função lv_gestor_por_chave).\n\nNada de loja fica fixo aqui: loja nova é só abrir o Gestor Auto, preencher e colar as ferramentas no agente.",
+    "height": 200,
+    "width": 760,
+    "color": 4
+   },
+   "id": "0f4dd911-e731-4332-b5b7-ebf7ad5c73c8",
+   "name": "Etiqueta 0 · Sobre",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -420
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 1. CONSULTAR ESTOQUE E FOTOS\nA IA manda o modelo que o cliente pediu. Responde à IA com a lista (sem preço) e, em seguida, manda até 5 fotos do 1º veículo no WhatsApp do cliente, pela API da LeadVox da própria loja.\nFonte do estoque hoje: AutoCerto. Revenda Mais e estoque LeadVox respondem que ainda não estão ligados.",
+    "height": 170,
+    "width": 1500,
+    "color": 3
+   },
+   "id": "9665ed64-06dc-4c38-bed8-15499396b105",
+   "name": "Etiqueta 1 · Estoque",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -190
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "gestor-estoque",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "0b8574f0-70c3-4116-bee8-2925741d085f",
+   "name": "Webhook Estoque",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    40
+   ],
+   "webhookId": "f3ce08f4-8c76-4db8-b97c-b85b56d5fa45"
+  },
+  {
+   "parameters": {
+    "jsCode": "const w=$('Webhook Estoque').first().json; const b=w.body||{}; const q=w.query||{};\nconst find=(o,ks,dp=0)=>{if(!o||typeof o!=='object'||dp>6)return '';for(const k of ks){if(o[k]!==undefined&&o[k]!==null&&o[k]!=='')return o[k];}for(const v of Object.values(o)){const r=find(v,ks,dp+1);if(r!=='')return r;}return '';};\nconst k=String(q.k||b.k||'').trim();\nif(!/^[a-z0-9-]{1,24}-[0-9a-f]{8}$/.test(k)) throw new Error('chave da loja ausente ou invalida');\nconst modelo=String(find(b,['modelo','consulta','query','pergunta','mensagem','message','text','input'])).trim();\nconst ticketId=Number(find(b,['ticketId','ticket_id','ticketid']))||Number(b.ticket&&b.ticket.id)||0;\nreturn [{json:{k,modelo,ticketId}}];"
+   },
+   "id": "4d633313-050c-4056-b765-37813c49513a",
+   "name": "Ler Entrada",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_por_chave",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p_chave: $json.k}) }}",
+    "options": {}
+   },
+   "id": "be5bc9f3-32ad-4dd0-ba1d-4be604ed13b0",
+   "name": "Ler Loja",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    40
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "5IfA0lh0yJbomPBw",
+     "name": "Supabase Motor LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const l=$json&&$json.chave?$json:null;\nif(!l) throw new Error('loja nao encontrada ou desligada no Gestor Auto');\nconst c=l.config||{},s=l.segredos||{},e=c.estoque||{};\nreturn [{json:{fonte:e.fonte||'autocerto',usuario:(e.autocerto||{}).usuario||'',senha:s.autocertoSenha||'',unidade:Number((e.autocerto||{}).unidade)||0,\n apiId:(c.leadvox||{}).apiId||'',apiToken:s.leadvoxToken||'',empresa:l.empresa||''}}];"
+   },
+   "id": "a8dd5518-8522-400d-b0b0-f4990d981df9",
+   "name": "Preparar Loja",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "d34b42d3-e456-4163-b1d8-204b068665b5",
+       "leftValue": "={{ $json.fonte }}",
+       "rightValue": "autocerto",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "e7dbf077-ac5f-4d66-a05c-e2f9976cc01d",
+   "name": "Fonte AutoCerto?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    880,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "=O estoque desta loja ainda nao esta ligado ao sistema. Diga ao cliente que vai confirmar a disponibilidade com a equipe e siga a conversa. Nunca informe preco.",
+    "options": {}
+   },
+   "id": "cc59e9bc-3678-4a6e-8b86-72afd4ccd207",
+   "name": "Responder Sem Fonte",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://integracao.autocerto.com/oauth/token",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "specifyBody": "keypair",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "grant_type",
+       "value": "password"
+      },
+      {
+       "name": "username",
+       "value": "={{ $json.usuario }}"
+      },
+      {
+       "name": "password",
+       "value": "={{ $json.senha }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "39de778d-344a-4a7e-bc94-1c6f4ccb20c9",
+   "name": "AutoCerto Token",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "https://integracao.autocerto.com/api/Veiculo/ObterEstoque",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "codigoUnidade",
+       "value": "={{ $('Preparar Loja').first().json.unidade }}"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $('AutoCerto Token').first().json.access_token }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "eeca2faa-090b-40e0-8ba2-000b3268828c",
+   "name": "Consultar Estoque",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const norm=s=>String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim();\nconst lev=(a,b)=>{const m=a.length,n=b.length;if(!m)return n;if(!n)return m;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];};\nconst STOP=new Set(['um','uma','o','a','os','as','de','do','da','dos','das','no','na','em','quero','queria','gostaria','tem','tenho','voces','voce','vcs','vc','ai','ae','para','pra','por','carro','carros','veiculo','modelo','modelos','ano','versao','qual','quais','que','e','ou','com','sem','mais','novo','usado','seminovo','sim','nao','ola','oi','bom','boa','dia','tarde','noite','estoque','disponivel','algum','alguma','roda','rodar','aplicativo','uber']);\nlet lista=$input.all().map(i=>i.json).filter(v=>v&&v.Codigo);\nconst ent=$('Ler Entrada').first().json;\nconst toks=norm(ent.modelo).split(' ').filter(t=>t.length>1&&!STOP.has(t));\nconst words=v=>norm([v.Marca,v.Modelo,v.Versao,v.AnoModelo,v.AnoFabricacao,v.Categoria].join(' ')).split(' ');\nconst mm=v=>norm([v.Marca,v.Modelo].join(' ')).split(' ');\nconst hit=(ws,t)=>ws.some(w=>w===t||w.includes(t)||(t.length>=5&&w.length>=5&&lev(t,w)<=1));\nlet achados=[],parcial=false;\nif(toks.length){const sc=lista.map(v=>{const ws=words(v),m=mm(v);let s=0,hm=0;for(const t of toks){if(hit(ws,t))s++;if(isNaN(t)&&hit(m,t))hm++;}return {v,s,hm};});\nachados=sc.filter(x=>x.s===toks.length).map(x=>x.v);\nif(!achados.length){const p=sc.filter(x=>x.hm>=1).sort((a,b)=>b.s-a.s||(b.v.AnoModelo||0)-(a.v.AnoModelo||0));achados=p.map(x=>x.v);parcial=achados.length>0;}}\nif(!parcial)achados.sort((a,b)=>(b.AnoModelo||0)-(a.AnoModelo||0));\nconst top=achados.slice(0,3);\nconst modelos=[...new Set(lista.map(v=>[v.Marca,v.Modelo].filter(Boolean).join(' ')))].sort();\nreturn [{json:{modelo:toks.join(' '),total:lista.length,top,modelos,parcial,primeiro:top.length?top[0].Codigo:0,ticketId:ent.ticketId}}];"
+   },
+   "id": "8d254358-6c94-4047-9826-94dfa300e257",
+   "name": "Filtrar Veiculos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "https://integracao.autocerto.com/api/Veiculo/ObterFotos",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "codigoVeiculo",
+       "value": "={{ $json.primeiro }}"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $('AutoCerto Token').first().json.access_token }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "eb04aa75-934e-42d1-8221-be727b83052b",
+   "name": "Buscar Fotos",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1760,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const f=$('Filtrar Veiculos').first().json;\nlet fotos=$input.all().map(i=>i.json).filter(x=>x&&x.URL).sort((a,b)=>(a.Posicao||0)-(b.Posicao||0)).map(x=>x.URL).slice(0,5);\nif(!f.primeiro) fotos=[];\nconst L=$('Preparar Loja').first().json; if(!f.ticketId||!L.apiId||!L.apiToken) fotos=[];\nconst v=f.top[0];\nlet texto;\nif(!f.modelo){\n  texto='O cliente nao informou modelo. Modelos disponiveis no estoque agora: '+f.modelos.join(', ')+'. Pergunte qual modelo ele procura. Nunca informe preco.';\n} else if(!f.top.length){\n  texto='NAO ENCONTRADO: nenhum veiculo parecido com \"'+f.modelo+'\" no estoque. Modelos disponiveis agora: '+f.modelos.join(', ')+'. Siga a regra de negativa: valide a escolha, pergunte uma vez se ha outro modelo em mente e sugira opcoes da lista. Nunca informe preco.';\n} else {\n  const linha=(x,i)=>(i+1)+') [COD '+x.Codigo+'] '+[x.Marca,x.Modelo,x.Versao].filter(Boolean).join(' ')+' - '+x.AnoFabricacao+'/'+x.AnoModelo+' - '+(x.Km!=null?Number(x.Km).toLocaleString('pt-BR')+' km':'km n/d')+' - '+(x.Cor||'cor n/d')+' - '+(x.Cambio||'')+' - '+(x.Combustivel||'');\n  texto=(f.parcial?'NAO HA EXATAMENTE O PEDIDO (ano/versao), mas ha estes do mesmo modelo, mostre com entusiasmo e pergunte se serve: ':'')+'ENCONTRADOS ('+f.top.length+'):\\n'+f.top.map(linha).join('\\n')+'\\n'+(fotos.length?('As '+fotos.length+' fotos do veiculo 1 estao sendo enviadas ao cliente agora pelo sistema; nao diga que vai enviar, diga que acabou de mandar.'):'O veiculo 1 esta SEM FOTO: diga que ele ainda esta em preparo para as fotos e ofereca outro que tenha foto.')+' Guarde o COD do veiculo escolhido. Nunca informe preco.';\n}\nreturn [{json:{texto,fotos,ticketId:f.ticketId,codigo:f.primeiro,descricao:v?[v.Marca,v.Modelo,v.Versao].filter(Boolean).join(' '):''}}];"
+   },
+   "id": "10529231-a0c0-4dc1-a905-bd883c2bc384",
+   "name": "Montar Resposta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1980,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "={{ $json.texto }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Content-Type",
+        "value": "text/plain; charset=utf-8"
+       }
+      ]
+     }
+    }
+   },
+   "id": "6f24c072-5f78-4a98-9362-2c4d2a27603a",
+   "name": "Responder a IA",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    2200,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 2. FOTOS NO WHATSAPP DO CLIENTE\nDepois de responder a IA: baixa cada foto (1 a cada 2,5 s) e envia no ticket do cliente pela API da LeadVox da loja (sendMessageByTicket, campo media). O texto vai invisível para não aparecer o nome do arquivo.",
+    "height": 150,
+    "width": 1000,
+    "color": 6
+   },
+   "id": "0b71ffe0-facd-43b3-a745-bf1cd3575bd5",
+   "name": "Etiqueta 2 · Fotos",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2160,
+    160
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "45dc28ee-d08f-4fad-9faa-d3fc7da71e56",
+       "leftValue": "={{ $json.fotos.length }}",
+       "rightValue": 0,
+       "operator": {
+        "type": "number",
+        "operation": "gt"
+       }
+      },
+      {
+       "id": "f3247a6f-940b-4ee6-8d24-302177da52e4",
+       "leftValue": "={{ $json.ticketId }}",
+       "rightValue": 0,
+       "operator": {
+        "type": "number",
+        "operation": "gt"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "dfe1a1d1-90d0-4e88-8dcf-11015cace500",
+   "name": "Tem Foto e Ticket",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const d=$json; return d.fotos.map((u,i)=>({json:{url:u,ticketId:d.ticketId,idx:i,codigo:d.codigo}}));"
+   },
+   "id": "108b7ce0-836f-42a3-a41e-f580fc46aab9",
+   "name": "Uma Foto por Item",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2420,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $json.url }}",
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file",
+       "outputPropertyName": "data"
+      }
+     },
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 2500
+      }
+     }
+    }
+   },
+   "id": "310b6da7-96f9-44b3-9d49-2bce4be72fab",
+   "name": "Baixar Foto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2640,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://apicrm.leadvox.com.br/v2/api/external/{{ $('Preparar Loja').first().json.apiId }}/sendMessageByTicket",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $('Preparar Loja').first().json.apiToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "parameterType": "formBinaryData",
+       "name": "media",
+       "inputDataFieldName": "data"
+      },
+      {
+       "name": "ticketId",
+       "value": "={{ $('Uma Foto por Item').item.json.ticketId }}"
+      },
+      {
+       "name": "body",
+       "value": "​"
+      },
+      {
+       "name": "externalKey",
+       "value": "={{ 'gestor-foto-' + $('Uma Foto por Item').item.json.codigo + '-' + $('Uma Foto por Item').item.json.idx + '-' + Date.now() }}"
+      }
+     ]
+    },
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 2500
+      }
+     }
+    }
+   },
+   "id": "ce5ff64a-1a39-40f3-ad95-d0ebd81fabda",
+   "name": "Enviar Foto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2860,
+    340
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 3. ENVIAR LEAD (a IA chama quando qualificou)\nResponde à IA na hora e, 60 s depois (para a última mensagem dela sair), faz o que a loja escolheu no Gestor Auto:\n• Ambiente externo (AutoCerto): grava o lead com o veículo, cria a nota interna \"Lead enviado para o AutoCerto\" e conclui o atendimento. Se o AutoCerto recusar, deixa a nota de falha e o atendimento ABERTO.\n• Distribuição interna: passa o atendimento para a fila do comercial (a LeadVox escolhe o vendedor da vez) e cria a nota com o resumo.\nRevenda Mais ainda não recebe lead automático: cai na distribuição interna, com nota.",
+    "height": 230,
+    "width": 1500,
+    "color": 3
+   },
+   "id": "1e0c770c-ac38-4474-acec-14267cc401e5",
+   "name": "Etiqueta 3 · Lead",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    440
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "gestor-lead",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "id": "1a5dda5b-a967-4f09-934c-da840101642f",
+   "name": "Webhook Lead",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    700
+   ],
+   "webhookId": "8da082c9-35eb-4d6d-9277-186defdb107c"
+  },
+  {
+   "parameters": {
+    "jsCode": "const w=$('Webhook Lead').first().json; const b=w.body||{}; const q=w.query||{};\nconst k=String(q.k||b.k||'').trim();\nif(!/^[a-z0-9-]{1,24}-[0-9a-f]{8}$/.test(k)) throw new Error('chave da loja ausente ou invalida');\nconst find=(o,ks,dp=0)=>{if(!o||typeof o!=='object'||dp>6)return '';for(const x of ks){if(o[x]!==undefined&&o[x]!==null&&o[x]!=='')return o[x];}for(const v of Object.values(o)){const r=find(v,ks,dp+1);if(r!=='')return r;}return '';};\nconst tel=String(find(b,['telefone','phoneNumber','number','whatsapp','phone'])).replace(/\\D/g,'');\nconst nome=String(find(b,['nome','name'])).trim();\nconst ticketId=Number(find(b,['ticketId','ticket_id','ticketid']))||Number(b.ticket&&b.ticket.id)||0;\nreturn [{json:{k,nome,tel,ticketId,codigo:Number(find(b,['codigoVeiculo','codigo']))||0,desc:String(find(b,['veiculo','veiculo_interesse','descricao'])).slice(0,200),msg:String(find(b,['mensagem','resumo','observacao'])).slice(0,1500)}}];"
+   },
+   "id": "2c44ae66-f4d1-4fa6-b1d0-03e507246e57",
+   "name": "Validar Lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    700
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "text",
+    "responseBody": "=Dados do cliente registrados. Agradeça, diga que um consultor vai dar continuidade e encerre a conversa de forma cordial. Nao mencione sistemas.",
+    "options": {}
+   },
+   "id": "3302c90e-dfd1-4fe6-9e08-8cac8d7c5f0d",
+   "name": "Responder Lead",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    440,
+    580
+   ]
+  },
+  {
+   "parameters": {
+    "amount": 60
+   },
+   "id": "cbeb4d71-5892-4812-869a-641c165e7be4",
+   "name": "Esperar 60s",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    440,
+    760
+   ],
+   "webhookId": "90cfc41e-0a0f-4528-b30d-7e8489d886f8"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_por_chave",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p_chave: $('Validar Lead').first().json.k}) }}",
+    "options": {}
+   },
+   "id": "d41f4781-4afe-4e73-9d06-46683f15380f",
+   "name": "Ler Loja Lead",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    660,
+    760
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "5IfA0lh0yJbomPBw",
+     "name": "Supabase Motor LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const l=$json&&$json.chave?$json:null;\nif(!l) throw new Error('loja nao encontrada ou desligada no Gestor Auto');\nconst c=l.config||{},s=l.segredos||{},d=c.destino||{},e=c.estoque||{},v=$('Validar Lead').first().json;\nconst externo=d.modo!=='interna'&&(d.externo||'autocerto')==='autocerto';\nconst resumo=[v.nome&&('Cliente: '+v.nome),v.tel&&('WhatsApp: '+v.tel),v.desc&&('Veículo: '+v.desc),v.msg&&('Resumo: '+v.msg)].filter(Boolean).join('\\n');\nreturn [{json:{acao:externo?'autocerto':'interna',ticketId:v.ticketId,apiId:(c.leadvox||{}).apiId||'',apiToken:s.leadvoxToken||'',filaId:Number(d.filaId)||0,\n usuario:(e.autocerto||{}).usuario||'',senha:s.autocertoSenha||'',unidade:Number((e.autocerto||{}).unidade)||0,midia:Number(d.midia)||12,interesse:Number(d.interesse)||2,\n resumo,nota:'',ok:false,\n aviso:d.modo!=='interna'&&d.externo==='revendamais'?'Revenda Mais ainda não recebe lead automático; o lead ficou na fila do comercial.':''}}];"
+   },
+   "id": "f9eed298-e439-470d-9509-070dcf995e5c",
+   "name": "Preparar Lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "d78e0608-d197-4e45-bc7a-eb0d82755577",
+       "leftValue": "={{ $json.acao }}",
+       "rightValue": "autocerto",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "88f89d49-411e-4e87-a5f0-a41a3794f153",
+   "name": "Destino AutoCerto?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://integracao.autocerto.com/oauth/token",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "specifyBody": "keypair",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "grant_type",
+       "value": "password"
+      },
+      {
+       "name": "username",
+       "value": "={{ $json.usuario }}"
+      },
+      {
+       "name": "password",
+       "value": "={{ $json.senha }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "57c3011a-528d-4a0d-b4a2-82c9d2c51bd9",
+   "name": "AutoCerto Token Lead",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    660
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://integracao.autocerto.com/api/Lead/SalvarLead",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.access_token }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({CodigoMidia:$('Preparar Lead').first().json.midia,Interesse:$('Preparar Lead').first().json.interesse,CodigoVeiculo:$('Validar Lead').first().json.codigo,Nome:$('Validar Lead').first().json.nome,Telefone:$('Validar Lead').first().json.tel,Mensagem:$('Preparar Lead').first().json.resumo,DescricaoVeiculo:$('Validar Lead').first().json.desc,CodigoUnidade:$('Preparar Lead').first().json.unidade}) }}",
+    "options": {}
+   },
+   "id": "c59a3a39-5a31-47b1-922b-4492dda4ca90",
+   "name": "Salvar Lead AutoCerto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1540,
+    660
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const p=$('Preparar Lead').first().json, r=$json||{};\nconst ok=!r.error&&!!$('AutoCerto Token Lead').first().json.access_token;\nreturn [{json:{...p,ok,nota:ok?('Lead enviado para o AutoCerto\\n'+p.resumo):('Falha no envio ao AutoCerto: '+String((r.error&&(r.error.message||r.error))||'login recusado').slice(0,200)+'\\nO atendimento ficou aberto para a equipe.\\n'+p.resumo)}}];"
+   },
+   "id": "c9e11eea-9548-4a75-b3a3-87f29751c9ad",
+   "name": "Resultado AutoCerto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    660
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const p=$json;\nreturn [{json:{...p,nota:p.nota||('Lead qualificado pela IA\\n'+p.resumo+(p.aviso?'\\n'+p.aviso:''))}}];"
+   },
+   "id": "9d954ecb-a1ba-49ac-bc1c-6b1c29a8054e",
+   "name": "Nota Interna",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    880
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://apicrm.leadvox.com.br/v2/api/external/{{ $json.apiId }}/updatequeue",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.apiToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ticketId:$json.ticketId,queueId:$json.filaId}) }}",
+    "options": {}
+   },
+   "id": "3227dc27-917e-4faf-bdd2-f5aa9ada456a",
+   "name": "Passar para Fila",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1540,
+    880
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{json:{...$('Nota Interna').first().json}}];"
+   },
+   "id": "09359383-f355-46ed-be4c-b68190566fef",
+   "name": "Juntar Interna",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    880
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://apicrm.leadvox.com.br/v2/api/external/{{ $json.apiId }}/createNotes",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.apiToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ticketId:$json.ticketId,notes:$json.nota,idFront:'gestor-'+$json.ticketId+'-'+Date.now()}) }}",
+    "options": {}
+   },
+   "id": "ccc813dd-8bb5-4e8c-93cb-94543b73c0cd",
+   "name": "Criar Nota",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1980,
+    760
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "d01cfcab-067f-417c-8eab-7c4577a8d487",
+       "leftValue": "={{ $('Preparar Lead').first().json.acao === 'autocerto' && $('Resultado AutoCerto').isExecuted && $('Resultado AutoCerto').first().json.ok === true }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "2aaa76e5-d28c-43b2-a02f-9d09c50cb451",
+   "name": "Concluir?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://apicrm.leadvox.com.br/v2/api/external/{{ $('Preparar Lead').first().json.apiId }}/updateticketinfo",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $('Preparar Lead').first().json.apiToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ticketId:$('Preparar Lead').first().json.ticketId,status:'closed'}) }}",
+    "options": {}
+   },
+   "id": "f2d8685b-b60f-4fe1-b299-72c0b815e68b",
+   "name": "Concluir Atendimento",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2420,
+    700
+   ],
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Webhook Estoque": {
+   "main": [
+    [
+     {
+      "node": "Ler Entrada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ler Entrada": {
+   "main": [
+    [
+     {
+      "node": "Ler Loja",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ler Loja": {
+   "main": [
+    [
+     {
+      "node": "Preparar Loja",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar Loja": {
+   "main": [
+    [
+     {
+      "node": "Fonte AutoCerto?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AutoCerto Token": {
+   "main": [
+    [
+     {
+      "node": "Consultar Estoque",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultar Estoque": {
+   "main": [
+    [
+     {
+      "node": "Filtrar Veiculos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Filtrar Veiculos": {
+   "main": [
+    [
+     {
+      "node": "Buscar Fotos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar Fotos": {
+   "main": [
+    [
+     {
+      "node": "Montar Resposta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Montar Resposta": {
+   "main": [
+    [
+     {
+      "node": "Responder a IA",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Tem Foto e Ticket",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tem Foto e Ticket": {
+   "main": [
+    [
+     {
+      "node": "Uma Foto por Item",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Uma Foto por Item": {
+   "main": [
+    [
+     {
+      "node": "Baixar Foto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Baixar Foto": {
+   "main": [
+    [
+     {
+      "node": "Enviar Foto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fonte AutoCerto?": {
+   "main": [
+    [
+     {
+      "node": "AutoCerto Token",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Responder Sem Fonte",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Webhook Lead": {
+   "main": [
+    [
+     {
+      "node": "Validar Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Validar Lead": {
+   "main": [
+    [
+     {
+      "node": "Responder Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Responder Lead": {
+   "main": [
+    [
+     {
+      "node": "Esperar 60s",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar 60s": {
+   "main": [
+    [
+     {
+      "node": "Ler Loja Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ler Loja Lead": {
+   "main": [
+    [
+     {
+      "node": "Preparar Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AutoCerto Token Lead": {
+   "main": [
+    [
+     {
+      "node": "Salvar Lead AutoCerto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Salvar Lead AutoCerto": {
+   "main": [
+    [
+     {
+      "node": "Resultado AutoCerto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado AutoCerto": {
+   "main": [
+    [
+     {
+      "node": "Criar Nota",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota Interna": {
+   "main": [
+    [
+     {
+      "node": "Passar para Fila",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Passar para Fila": {
+   "main": [
+    [
+     {
+      "node": "Juntar Interna",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Juntar Interna": {
+   "main": [
+    [
+     {
+      "node": "Criar Nota",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Criar Nota": {
+   "main": [
+    [
+     {
+      "node": "Concluir?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Concluir?": {
+   "main": [
+    [
+     {
+      "node": "Concluir Atendimento",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar Lead": {
+   "main": [
+    [
+     {
+      "node": "Destino AutoCerto?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Destino AutoCerto?": {
+   "main": [
+    [
+     {
+      "node": "AutoCerto Token Lead",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota Interna",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {}
+}
