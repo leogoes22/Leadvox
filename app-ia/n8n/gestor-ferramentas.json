@@ -84,8 +84,8 @@
    ],
    "credentials": {
     "supabaseApi": {
-     "id": "5IfA0lh0yJbomPBw",
-     "name": "Supabase Motor LeadVox"
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
     }
    }
   },
@@ -547,8 +547,8 @@
    ],
    "credentials": {
     "supabaseApi": {
-     "id": "5IfA0lh0yJbomPBw",
-     "name": "Supabase Motor LeadVox"
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
     }
    }
   },
