@@ -30,7 +30,7 @@
   const r = cfg.rotina, interna = cfg.destino.modo === 'interna', dest = cfg.destino.externo === 'revendamais' ? 'Revenda Mais' : 'AutoCerto';
   const etapa = (n, id, titulo, quando, faz, extra, on) => `<div class="card etapa"><div class="num">${n}</div><div class="corpo">
    <div class="chips" style="margin:0"><b style="font-size:15px">${esc(titulo)}</b><span class="pill">${esc(quando)}</span></div>
-   <p style="margin-top:4px;color:#c4c4cc">${esc(faz)}</p>${extra}</div>
+   <p style="margin-top:4px;color:var(--texto2)">${esc(faz)}</p>${extra}</div>
    <div class="item" style="flex:0 0 auto"><span class="mut peq">${on ? 'Ligado' : 'Desligado'}</span>${sw(id, on, 'Ligar ou desligar: ' + titulo)}</div></div>`;
   const toques = r.semResposta.toques.map((m) => `<span class="chip on">${m < 60 ? m + ' min' : (m / 60) + ' h'}</span>`).join('');
   $('#aba-rotina').innerHTML = `<p class="mut" style="margin-top:18px;max-width:760px">A IA nativa atende. A rotina entra em cima dos atendimentos dela. As mensagens ao cliente são escritas pela IA, a partir da conversa; a loja só dá a orientação.</p>
@@ -88,7 +88,7 @@
     <div><label for="acun">Código da unidade</label><input id="acun" data-campo="estoque.autocerto.unidade" value="${esc(e.autocerto.unidade)}" inputmode="numeric" placeholder="337"></div></div>
     <div class="chips"><button class="bt pri" data-testar="autocerto">Testar e salvar</button>${st('autocerto') || (salvos.has('autocertoSenha') ? '<span class="pill ok">Senha salva</span>' : '')}</div>` : ''}
    ${e.fonte === 'revendamais' ? `<label for="rmf">Link do feed do Revenda Mais</label><input id="rmf" data-campo="estoque.revendamais.feedUrl" value="${esc(e.revendamais.feedUrl)}" placeholder="https://…/feed.json"><div class="chips"><button class="bt pri" data-testar="revendamais">Testar</button>${st('revendamais')}</div>` : ''}
-   ${e.fonte === 'leadvox' ? '<p style="margin-top:12px;color:#c4c4cc">Usa o estoque cadastrado na própria LeadVox.</p>' : ''}</div>
+   ${e.fonte === 'leadvox' ? '<p style="margin-top:12px;color:var(--texto2)">Usa o estoque cadastrado na própria LeadVox.</p>' : ''}</div>
   <div class="card"><h2>2. Para onde vai o lead qualificado</h2><div class="opcoes">
    <button class="opt${interna ? ' on' : ''}" data-escolha="destino.modo" data-valor="interna"><b>Distribuição interna</b><span class="mut peq">Fica na LeadVox: vai para a fila do comercial e para o vendedor da vez.</span></button>
    <button class="opt${interna ? '' : ' on'}" data-escolha="destino.modo" data-valor="externa"><b>Ambiente externo</b><span class="mut peq">Vai para o CRM da loja, com nota interna, e o atendimento é concluído.</span></button></div>
@@ -159,6 +159,23 @@
   b.disabled = false;
  }
  window.addEventListener('beforeunload', (e) => { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
+
+ // ── modo claro / escuro ──
+ const SOL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+ const LUA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+ const aplicaTema = (t, guardar) => {
+  document.documentElement.dataset.tema = t;
+  $('#tema').innerHTML = t === 'claro' ? LUA : SOL;
+  if (guardar) try { localStorage.setItem('gestor-tema', t); } catch {}
+ };
+ aplicaTema(document.documentElement.dataset.tema === 'claro' ? 'claro' : 'escuro');
+ $('#tema').addEventListener('click', () => aplicaTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro', true));
+ // se um dia a LeadVox avisar o tema por mensagem, a tela acompanha
+ window.addEventListener('message', (ev) => {
+  if (!/^https:\/\/crm\.leadvox\.com\.br$/.test(ev.origin)) return;
+  const t = String(ev.data?.theme ?? ev.data?.tema ?? '').toLowerCase();
+  if (['light', 'claro'].includes(t)) aplicaTema('claro', true); else if (['dark', 'escuro'].includes(t)) aplicaTema('escuro', true);
+ });
 
  async function iniciar() {
   const q = new URLSearchParams(location.search), ficha = q.get('zpro_token') || q.get('ficha');
