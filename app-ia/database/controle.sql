@@ -58,7 +58,8 @@ begin
   ('leadvox_usuario.sql', to_regproc('public.iag_leadvox_usuario') is not null),
   ('zpro_empresas.sql', to_regproc('public.lv_zpro_resolver') is not null),
   ('conexoes.sql', to_regproc('public.lv_chat_conexoes') is not null),
-  ('usuarios_ativos.sql', to_regproc('public.iag_usuarios_ativos_gravar') is not null)
+  ('usuarios_ativos.sql', to_regproc('public.iag_usuarios_ativos_gravar') is not null),
+  ('gestor_auto.sql', to_regproc('public.lv_gestor_abrir') is not null)
  ) as t(arquivo, ja_rodou) loop
   if r.ja_rodou then
    insert into leadvox_private.sql_aplicado(arquivo, como) values (r.arquivo, 'conferido') on conflict (arquivo) do nothing;
