@@ -31,6 +31,9 @@ export function lerSessao(tok,segredo,agora=Date.now()){
 // ── o que a tela pode gravar: só campos conhecidos, com tamanho e formato conferidos ──
 const txt=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
 const bool=(v,padrao=true)=>typeof v==='boolean'?v:padrao;
+const UUID=/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+// aceita o ID puro ou o endereço inteiro da API (https://apicrm…/v2/api/external/<ID>)
+export const idDaApi=v=>{const m=String(v??'').match(UUID);return m?m[0].toLowerCase():'';};
 const fone=v=>{const s=String(v??'').replace(/\D/g,'');return s.length>=10&&s.length<=13?(s.length<=11?'55'+s:s):'';};
 export function limparConfig(b={}){
  const r=b.rotina||{},a=b.avisos||{},e=b.estoque||{},d=b.destino||{},lv=b.leadvox||{};
@@ -58,7 +61,7 @@ export function limparConfig(b={}){
    midia:Number.isInteger(Number(d.midia))&&Number(d.midia)>0?Number(d.midia):12,
    interesse:Number.isInteger(Number(d.interesse))&&Number(d.interesse)>0?Number(d.interesse):2
   },
-  leadvox:{apiId:/^[0-9a-f-]{36}$/i.test(txt(lv.apiId,36))?txt(lv.apiId,36).toLowerCase():''}
+  leadvox:{apiId:idDaApi(txt(lv.apiId,300))}
  };
 }
 
@@ -142,7 +145,7 @@ export function createGestorApi({fetchImpl=fetch,zpro,chaveServico,segredo,leadv
      }
      if(b.tipo==='revendamais'){await testRevendaMais({feedUrl:b.feedUrl,fetchImpl});return send(res,200,{ok:true,mensagem:'Feed do Revenda Mais conectado.'}),true;}
      if(b.tipo==='leadvox'){
-      const apiId=txt(b.apiId,36);let token=typeof b.token==='string'?b.token.trim().slice(0,500):'';
+      const apiId=idDaApi(txt(b.apiId,300));let token=typeof b.token==='string'?b.token.trim().slice(0,500):'';
       if(!token){const l=await rpc('lv_gestor_por_chave',{p_chave:txt(b.chave,40)});token=l&&l.iss===s.iss&&l.tenant_id===s.t?String(l.segredos?.leadvoxToken||''):'';}
       const filas=await filasLeadVox({apiId,token,base:LV,fetchImpl});
       if(b.token)await rpc('lv_gestor_segredo',{p_iss:s.iss,p_tenant:s.t,p_nome:'leadvoxToken',p_valor:token});

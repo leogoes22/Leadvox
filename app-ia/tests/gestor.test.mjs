@@ -58,3 +58,9 @@ test('página /gestor pode abrir dentro do CRM',async t=>{
  assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors https:\/\/crm\.leadvox\.com\.br/);
  assert.match(await r.text(),/Gestor Auto/);
 });
+test('ID da API: aceita o endereço inteiro colado',async()=>{
+ const {idDaApi}=await import('../gestor-api.mjs');
+ assert.equal(idDaApi('https://apicrm.leadvox.com.br/v2/api/external/BE1FF4FA-21ca-4169-b0f6-b4363261b3b6/sendMessage'),'be1ff4fa-21ca-4169-b0f6-b4363261b3b6');
+ assert.equal(limparConfig({leadvox:{apiId:'https://apicrm.leadvox.com.br/v2/api/external/be1ff4fa-21ca-4169-b0f6-b4363261b3b6'}}).leadvox.apiId,'be1ff4fa-21ca-4169-b0f6-b4363261b3b6');
+ assert.equal(idDaApi('lixo'),'');
+});
