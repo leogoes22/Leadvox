@@ -306,7 +306,10 @@ const MENU_LV = [
   ['lv-config', 'Configurações', 'engrenagem', 'Asaas, domínios dos sites e motores de IA.']
 ];
 const LV_PG = MENU_LV.filter(m => m !== '-').map(m => m[0]);
-const menuAtual = () => modoLv ? MENU_LV : MENU;
+// Modo embutido (aberto de dentro da nova LeadVox): entrada pela ficha do ZPro, sem login, e sem cobrança nem conta aqui dentro.
+let embutido = false;
+const FORA_NO_EMBUTIDO = new Set(['cobrancas', 'conta']);
+const menuAtual = () => modoLv ? MENU_LV : embutido ? MENU.filter(m => m === '-' || !FORA_NO_EMBUTIDO.has(m[0])) : MENU;
 // O item Painel do menu junta três telas em abas; cada aba continua com o seu endereço (#dashboard, #oportunidades, #rastreio).
 const PAINEL_ABAS = [
   ['dashboard', 'Visão geral', 'grafico', 'O que a IA fez no período.'],
@@ -3541,7 +3544,15 @@ function asPronto(nome) {
 const local =['localhost', '127.0.0.1'].includes(location.hostname);
 setModo('login');
 if (location.protocol !== 'https:' && !local) { $('pHttp').hidden = false; $('formPorta').hidden = true; $('pLinks').hidden = true; }
-else carregar().catch(() => porta(false));
+else (async () => {
+  const q = new URLSearchParams(location.search), ficha = q.get('zpro_token') || q.get('ficha');
+  if (ficha && window.self !== window.top) {
+    history.replaceState(null, '', location.pathname); // a ficha não fica no endereço
+    try { await api('zpro', { ficha }); embutido = true; document.body.classList.add('embutido'); }
+    catch (err) { porta(false); if ($('pErro')) { $('pErro').textContent = err.message; $('pErro').hidden = false; } return; }
+  }
+  await carregar();
+})().catch(() => porta(false));
 
 // ═══ Site da loja: temas de datas comemorativas e campanha em pop-up (public/site/tema.js) ═══
 const SITE_TEMAS = [['natal', '🎄 Natal'], ['ano-novo', '✨ Ano Novo'], ['carnaval', '🎉 Carnaval'], ['dia-das-maes', '💐 Dia das Mães'],

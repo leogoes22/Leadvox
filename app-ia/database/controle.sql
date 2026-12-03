@@ -56,6 +56,7 @@ begin
   ('autocerto_lead.sql', to_regproc('public.lv_motor_autocerto') is not null),
   ('cliente_novo.sql', to_regproc('public.lv_admin_cliente_criar') is not null),
   ('leadvox_usuario.sql', to_regproc('public.iag_leadvox_usuario') is not null),
+  ('zpro_empresas.sql', to_regproc('public.lv_zpro_resolver') is not null),
   ('conexoes.sql', to_regproc('public.lv_chat_conexoes') is not null),
   ('usuarios_ativos.sql', to_regproc('public.iag_usuarios_ativos_gravar') is not null)
  ) as t(arquivo, ja_rodou) loop
