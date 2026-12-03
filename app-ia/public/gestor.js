@@ -5,6 +5,8 @@
  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  let sessao = '', loja = null, cfg = null, podeEditar = false, filas = [], sujo = false;
  const testes = {}; // resultado do último teste por tipo: {ok, msg}
+ const rascunho = { acs: '', tok: '' }; // senha e token digitados: não somem quando a tela redesenha
+ const idDaApi = (v) => (String(v || '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [''])[0].toLowerCase();
 
  async function api(acao, corpo = {}) {
   const r = await fetch('/api/gestor/' + acao, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(sessao ? { Authorization: 'Bearer ' + sessao } : {}) }, body: JSON.stringify(corpo) });
@@ -84,7 +86,7 @@
   $('#aba-config').innerHTML = `<p class="mut" style="margin-top:18px">A própria loja preenche. Nada para editar no N8N.</p><div class="pilha">
   <div class="card"><h2>1. Estoque</h2><div class="chips">${chip('estoque.fonte', 'autocerto', 'AutoCerto', e.fonte)}${chip('estoque.fonte', 'revendamais', 'Revenda Mais', e.fonte)}${chip('estoque.fonte', 'leadvox', 'Estoque LeadVox', e.fonte)}</div>
    ${e.fonte === 'autocerto' ? `<div class="grade"><div><label for="acu">Login do AutoCerto</label><input id="acu" data-campo="estoque.autocerto.usuario" value="${esc(e.autocerto.usuario)}" placeholder="usuario@autocerto.com" autocomplete="off"></div>
-    <div><label for="acs">Senha</label><input id="acs" type="password" placeholder="${salvos.has('autocertoSenha') ? 'Senha salva · digite para trocar' : '••••••••'}" autocomplete="new-password"></div>
+    <div><label for="acs">Senha</label><input id="acs" type="password" value="${esc(rascunho.acs)}" data-rascunho="acs" placeholder="${salvos.has('autocertoSenha') ? 'Senha salva · digite para trocar' : '••••••••'}" autocomplete="new-password"></div>
     <div><label for="acun">Código da unidade</label><input id="acun" data-campo="estoque.autocerto.unidade" value="${esc(e.autocerto.unidade)}" inputmode="numeric" placeholder="337"></div></div>
     <div class="chips"><button class="bt pri" data-testar="autocerto">Testar e salvar</button>${st('autocerto') || (salvos.has('autocertoSenha') ? '<span class="pill ok">Senha salva</span>' : '')}</div>` : ''}
    ${e.fonte === 'revendamais' ? `<label for="rmf">Link do feed do Revenda Mais</label><input id="rmf" data-campo="estoque.revendamais.feedUrl" value="${esc(e.revendamais.feedUrl)}" placeholder="https://…/feed.json"><div class="chips"><button class="bt pri" data-testar="revendamais">Testar</button>${st('revendamais')}</div>` : ''}
@@ -104,8 +106,8 @@
   <div class="card"><h2>4. Ferramentas da IA nativa</h2><p class="mut peq" style="margin-top:4px">Cole em Agentes de IA › Ferramentas, para a IA consultar o estoque e enviar o lead para ${esc(nomeDestino())}.</p>
    <div class="pilha">${url('Consultar estoque e fotos', 'Fonte do passo 1', loja.enderecos.estoque)}${url('Enviar lead', 'Destino do passo 2', loja.enderecos.lead)}</div></div>
   <div class="card"><h2>5. Conexão com a LeadVox</h2><p class="mut peq" style="margin-top:4px">É por aqui que o Gestor Auto cria a nota, conclui o atendimento e manda os follow-ups. Feito uma vez, na implantação.</p>
-   <div class="grade"><div><label for="api">ID da API (Configurações › API)</label><input id="api" data-campo="leadvox.apiId" value="${esc(cfg.leadvox.apiId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></div>
-   <div><label for="tok">Token da API</label><input id="tok" type="password" placeholder="${salvos.has('leadvoxToken') ? 'Token salvo · cole para trocar' : 'Cole o token'}" autocomplete="new-password"></div></div>
+   <div class="grade"><div><label for="api">ID da API ou endereço da API (Configurações › API)</label><input id="api" data-campo="leadvox.apiId" value="${esc(cfg.leadvox.apiId)}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></div>
+   <div><label for="tok">Token da API</label><input id="tok" type="password" value="${esc(rascunho.tok)}" data-rascunho="tok" placeholder="${salvos.has('leadvoxToken') ? 'Token salvo · cole para trocar' : 'Cole o token'}" autocomplete="new-password"></div></div>
    <div class="chips"><button class="bt pri" data-testar="leadvox">Testar e salvar</button>${st('leadvox') || (salvos.has('leadvoxToken') ? '<span class="pill ok">Token salvo</span>' : '')}</div>
    <div class="pilha">${url('Webhook de eventos', 'Cole em Configurações › Integrações › Webhooks, com "Webhook mensagens" ligado', loja.enderecos.eventos)}</div></div>
   </div>`;
@@ -131,7 +133,10 @@
   if (b.id === 'salvar') return salvar();
  });
  document.addEventListener('input', (ev) => {
+  if (ev.target.dataset?.rascunho) { rascunho[ev.target.dataset.rascunho] = ev.target.value; return; }
   const c = ev.target.dataset?.campo; if (!c || !podeEditar) return;
+  // ID da API: aceita o endereço inteiro colado e fica só com o código
+  if (c === 'leadvox.apiId' && idDaApi(ev.target.value) && ev.target.value.trim() !== idDaApi(ev.target.value)) ev.target.value = idDaApi(ev.target.value);
   poe(c, ev.target.value);
   if (c === 'destino.filaId') { const q = filas.find((f) => f.id === ev.target.value); cfg.destino.filaNome = q ? q.nome : ''; }
   mudou();
@@ -141,12 +146,13 @@
   botao.disabled = true; botao.textContent = 'Testando…';
   try {
    const corpo = { tipo, chave: loja.chave };
-   if (tipo === 'autocerto') Object.assign(corpo, { usuario: cfg.estoque.autocerto.usuario, senha: $('#acs').value, unidade: cfg.estoque.autocerto.unidade });
+   if (tipo === 'autocerto') Object.assign(corpo, { usuario: cfg.estoque.autocerto.usuario, senha: rascunho.acs, unidade: cfg.estoque.autocerto.unidade });
    if (tipo === 'revendamais') corpo.feedUrl = cfg.estoque.revendamais.feedUrl;
-   if (tipo === 'leadvox') Object.assign(corpo, { apiId: cfg.leadvox.apiId, token: $('#tok').value });
+   if (tipo === 'leadvox') { cfg.leadvox.apiId = idDaApi(cfg.leadvox.apiId) || cfg.leadvox.apiId; Object.assign(corpo, { apiId: cfg.leadvox.apiId, token: rascunho.tok }); }
    const d = await api('testar', corpo);
    testes[tipo] = { ok: true, msg: d.mensagem };
    if (d.filas) filas = d.filas;
+   if (tipo === 'autocerto') rascunho.acs = ''; if (tipo === 'leadvox') rascunho.tok = '';
    if (tipo !== 'revendamais') loja.salvos = [...new Set([...(loja.salvos || []), tipo === 'autocerto' ? 'autocertoSenha' : 'leadvoxToken'])];
    await salvar(true);
   } catch (e) { testes[tipo] = { ok: false, msg: e.message }; }
