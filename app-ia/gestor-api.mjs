@@ -10,6 +10,8 @@ const SESSAO_H=8;                                   // horas que a tela fica abe
 const EDITORES=new Set(['admin','administrador','super','superadmin','supervisor']);
 const ALERTAS=['suporte','esperando','falhaDestino','whatsapp','estoque','semResposta'];
 const RESUMOS=['manha','noite','semana'];
+// chave pública (não é segredo) da ficha assinada do aplicativo global "Gestor Auto" no ZPro da LeadVox
+const GESTOR_PEM='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi29fgHd9y/Rcq0scAa8w/fAJKrN8o8ueS8MeoPiFjag=\n-----END PUBLIC KEY-----';
 
 // ── sessão curta da tela (assinada aqui; vai no cabeçalho, porque cookie de terceiro não funciona dentro do iframe) ──
 export function assinarSessao(d,segredo){
@@ -73,7 +75,7 @@ export async function filasLeadVox({apiId,token,base,fetchImpl=fetch}){
 }
 
 export function createGestorApi({fetchImpl=fetch,zpro,chaveServico,segredo,leadvoxBase,n8nBase}={}){
- const ZPRO=zpro??configuracaoZpro(),SERV=chaveServico??process.env.SUPABASE_SERVICE_KEY??'';
+ const ZPRO=zpro??configuracaoZpro(),PEMS=[...new Set([zpro?'':String(process.env.GESTOR_ZPRO_CHAVE_PUBLICA||GESTOR_PEM).replace(/\\n/g,'\n'),ZPRO.chavePem].filter(Boolean))],SERV=chaveServico??process.env.SUPABASE_SERVICE_KEY??'';
  const SEG=segredo??process.env.GESTOR_SEGREDO??(SERV?crypto.createHmac('sha256',SERV).update('gestor-auto').digest('hex'):'');
  const LV=(leadvoxBase??process.env.LEADVOX_API_BASE??'https://apicrm.leadvox.com.br').replace(/\/+$/,'');
  const N8N=(n8nBase??process.env.GESTOR_N8N??'https://n8n.leadvox.com.br/webhook/').replace(/\/?$/,'/');
@@ -105,9 +107,13 @@ export function createGestorApi({fetchImpl=fetch,zpro,chaveServico,segredo,leadv
     const t=tentativas.get(ip)||{n:0,ate:agora+900000};t.n++;tentativas.set(ip,t);
     if(t.n>60||tentativas.size>10000)throw {status:429,message:'Muitas tentativas. Aguarde alguns minutos.'};
     // o app pode estar cadastrado no ZPro com o endereço do painel ou com o endereço /gestor
-    let f;
-    try{f=conferirFicha(b.ficha,{...ZPRO,agora,uso:usadas});}
-    catch(e){if(e.status!==401)throw e;f=conferirFicha(b.ficha,{...ZPRO,app:ZPRO.app+'/gestor',agora,uso:usadas});}
+    // e cada aplicativo global pode ter a própria chave: vale a que conferir
+    let f,ultimo=PEMS.length?{status:401,message:'Ficha inválida.'}:{status:503,message:'A entrada pela nova LeadVox ainda não foi configurada.'};
+    for(const chavePem of PEMS)for(const app of [ZPRO.app,ZPRO.app+'/gestor']){
+     if(f)break;
+     try{f=conferirFicha(b.ficha,{...ZPRO,chavePem,app,agora,uso:usadas});}catch(e){if(e.status!==401&&e.status!==503)throw e;if(e.message!=='Ficha inválida.')ultimo=e;}
+    }
+    if(!f)throw ultimo;
     const loja=await rpc('lv_gestor_abrir',{p_iss:f.iss,p_tenant:f.tenantId,p_empresa:f.empresa});
     if(!loja?.chave)throw {status:502,message:'Não foi possível abrir o Gestor Auto agora. Tente de novo.'};
     const s={iss:f.iss,t:f.tenantId,u:f.userId,n:f.nome,ed:EDITORES.has(f.perfil.toLowerCase()),exp:Math.floor(agora/1000)+SESSAO_H*3600};
