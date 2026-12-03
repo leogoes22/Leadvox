@@ -1,3 +1,4 @@
+import {configuracaoZpro,conferirFicha,memoriaDeUso} from './integrations/zpro-ficha.mjs';
 import {randomBytes,createHash} from 'node:crypto';
 import {estoqueParaSite,estoqueDoModelo,lojaDemoFiel,mostrarDo} from './site-fiel.mjs';
 import {handleBilling} from './billing.mjs';
@@ -118,7 +119,8 @@ export function tipoDoArquivo(b){
  }
  return {erro:'Envie um vídeo MP4, um PDF ou uma imagem JPG ou PNG.'};
 }
-export function createAccountApi({fetchImpl=fetch,allowLocal=false,dns,fetchSites,segredoDominio,chaveGoogle,esperaChave=3000,lookupSites}={}){
+export function createAccountApi({fetchImpl=fetch,allowLocal=false,dns,fetchSites,segredoDominio,chaveGoogle,esperaChave=3000,lookupSites,zpro,chaveServico}={}){
+ const ZPRO=zpro??configuracaoZpro(),CHAVE_SERVICO=chaveServico??process.env.SUPABASE_SERVICE_KEY??'',fichasUsadas=memoriaDeUso();
  // avaliações do Google pelo link do Maps (Site da loja): chave da LeadVox na API do Google Places
  const CHAVE_GOOGLE=chaveGoogle??process.env.GOOGLE_PLACES_KEY??'',buscasGoogle=new Map();
  // domínio próprio do site: a verificação sai para a internet (DNS e HTTPS) e assina o resultado para o banco
@@ -243,6 +245,26 @@ export function createAccountApi({fetchImpl=fetch,allowLocal=false,dns,fetchSite
     const limite=action==='estoque-foto'?2900000:110000;
     let raw='';for await(const chunk of req){raw+=chunk;if(Buffer.byteLength(raw)>limite)throw {status:413,message:action==='estoque-foto'?'A foto é grande demais (até 2 MB).':'Dados muito grandes.'};}
     try{body=JSON.parse(raw||'{}');}catch{throw {status:400,message:'Dados inválidos.'};}
+   }
+   if(action==='zpro'&&req.method==='POST'){
+    // Entrada pela nova LeadVox: o ZPro assina quem abriu o aplicativo; aqui só se confere e se abre a sessão da empresa ligada a ele.
+    const agora=Date.now(),ipz=String(req.headers['x-forwarded-for']||'').split(',').pop().trim()||req.socket.remoteAddress||'unknown';
+    for(const [k,v] of attempts)if(v.until<agora)attempts.delete(k);
+    const az=attempts.get('z'+ipz)||{count:0,until:agora+900000};az.count++;attempts.set('z'+ipz,az);
+    if(az.count>40||attempts.size>10000)throw {status:429,message:'Muitas tentativas. Aguarde alguns minutos.'};
+    if(!CHAVE_SERVICO)throw {status:503,message:'A entrada pela nova LeadVox ainda não foi configurada.'};
+    const f=conferirFicha(body.ficha,{...ZPRO,agora,uso:fichasUsadas});
+    const quem=await fetchImpl(URL_BASE+'/rest/v1/rpc/lv_zpro_resolver',{method:'POST',headers:{apikey:CHAVE_SERVICO,Authorization:'Bearer '+CHAVE_SERVICO,'Content-Type':'application/json'},body:JSON.stringify({p_iss:f.iss,p_tenant:f.tenantId,p_user:f.userId}),signal:AbortSignal.timeout(12000),redirect:'error'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(!quem?.email)throw {status:403,message:'Esta empresa ainda não está ligada à LeadVox IA. Fale com o suporte da LeadVox.'};
+    const cab={apikey:CHAVE_SERVICO,Authorization:'Bearer '+CHAVE_SERVICO,'Content-Type':'application/json'};
+    const link=await fetchImpl(URL_BASE+'/auth/v1/admin/generate_link',{method:'POST',headers:cab,body:JSON.stringify({type:'magiclink',email:quem.email}),signal:AbortSignal.timeout(12000),redirect:'error'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const hash=link?.hashed_token||link?.properties?.hashed_token;
+    if(!hash)throw {status:502,message:'Não foi possível abrir a sua conta agora. Tente de novo.'};
+    const sessao=await fetchImpl(URL_BASE+'/auth/v1/verify',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({type:'magiclink',token_hash:hash}),signal:AbortSignal.timeout(12000),redirect:'error'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(!sessao?.access_token)throw {status:502,message:'Não foi possível abrir a sua conta agora. Tente de novo.'};
+    setSession(sessao);
+    send(res,200,{ok:true,embutido:true,tipo:quem.tipo,nome:f.nome});
+    return true;
    }
    const publicActions=['login','signup','verify','recover'];
    if(publicActions.includes(action)){

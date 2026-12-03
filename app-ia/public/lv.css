@@ -654,3 +654,6 @@ body.sem-chat .vtx-sdk-bubble, body.sem-chat .vtx-sdk-frame { display: none !imp
 
 /* Relatórios: a linha do cliente escolhido */
 .lv-tabela tr.sel td { background: rgba(43,232,123,.07); }
+
+/* Modo embutido na nova LeadVox: sem botão Sair (a pessoa já entrou pelo ZPro) */
+body.embutido [data-sair]{display:none!important}

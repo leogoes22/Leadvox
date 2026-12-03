@@ -51,3 +51,11 @@ Deploy automático: todo push na `main` avisa o Coolify pelo webhook do GitHub, 
 2. Entrar nos Agentes e no SDR com a mesma conta: o servidor guarda o vínculo empresa ↔ conta do n8n e fala com os webhooks, sem segundo login.
 3. Regras do funil escolhendo etapas e usuários reais da LeadVox pelo nome.
 4. Asaas sandbox: emissão idempotente, eventos autenticados e reconciliação.
+
+## Modo embutido na nova LeadVox (ZPro)
+
+O painel abre dentro do menu da nova LeadVox (aplicativo global do ZPro). O ZPro manda uma ficha assinada (`?zpro_token=`), o servidor confere a assinatura e abre a sessão da empresa ligada àquele tenant, sem login.
+
+- Variáveis no Coolify: `ZPRO_CHAVE_PUBLICA` (PEM da chave pública do ZPro; quebras de linha podem ser `\n`), `SUPABASE_SERVICE_KEY` (service_role, só no servidor), opcionais `ZPRO_APP_ORIGEM` (padrão https://ia.leadvox.com.br) e `ZPRO_PAINEIS` (padrão https://crm.leadvox.com.br).
+- SQL: `database/zpro_empresas.sql`. Ligar uma empresa: `select leadvox_private.zpro_vincular('https://crm.leadvox.com.br','<id do tenant no ZPro>','<id da empresa>');`
+- No modo embutido somem Sair, Cobranças e Minha conta.
