@@ -257,7 +257,8 @@ test('seller plugin opens only inside LeadVox and its API forwards only known fi
  await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>s.close(r)));
  const base='http://127.0.0.1:'+s.address().port;
  const pag=await fetch(base+'/vendedor');assert.equal(pag.status,200);assert.match(pag.headers.get('content-security-policy'),/frame-ancestors https:\/\/\*\.leadvox\.com\.br/);
- const painel=await fetch(base+'/');assert.match(painel.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+ const painel=await fetch(base+'/');assert.match(painel.headers.get('content-security-policy'),/frame-ancestors https:\/\/crm\.leadvox\.com\.br(;|$)/);
+ const conta=await fetch(base+'/conta.html',{redirect:'manual'});assert.match(conta.headers.get('content-security-policy'),/frame-ancestors 'none'/);
  const post=b=>fetch(base+'/api/plugin',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(b)});
  assert.equal((await post({k:'loja-teste-ab12cd34',t:'x',acao:'contexto'})).status,400);
  assert.equal((await post({k:'loja-teste-ab12cd34',t:'0123456789abcdef01234567',acao:'apagar'})).status,400);
