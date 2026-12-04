@@ -1,0 +1,496 @@
+{
+ "name": "GESTOR AUTO · Eventos e Motor",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## GESTOR AUTO · Eventos e Motor (todas as lojas)\nParte 1: recebe o webhook de mensagens de cada loja (gestor-eventos?k=CHAVE) e guarda o estado de cada atendimento no Supabase.\nParte 2: a cada minuto olha todas as lojas e age: toques escritos pela IA quando o cliente para de responder, lead parado segue para o destino no prazo da loja, aviso ao gerente de cliente esperando, retorno do dia seguinte e avaliação da resposta do cliente.\n⚠️ MODO TESTE: enquanto SO_TESTE=true no nó \"Decidir Ações\", só age nos números de teste do Léo.",
+    "height": 200,
+    "width": 1100,
+    "color": 4
+   },
+   "id": "48e30fa2-671d-4438-9bd4-649621cef43c",
+   "name": "Etiqueta 0 · Sobre",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -420
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 1. RECEBER MENSAGENS (webhook da loja)\nResponde na hora, normaliza a mensagem (de quem é, ticket, número, texto) e registra (lv_gestor_evento). Grupos não contam.",
+    "height": 130,
+    "width": 900,
+    "color": 5
+   },
+   "id": "c1f4f8f1-02b1-4c9b-9402-20a25d46b9d9",
+   "name": "Etiqueta 1 · Eventos",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -190
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "gestor-eventos",
+    "responseMode": "onReceived",
+    "options": {}
+   },
+   "id": "637e274d-2dbe-4543-b137-3fc490f6b006",
+   "name": "Webhook Eventos",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "f521f78e-90c9-4b49-96e4-81a7818704c1"
+  },
+  {
+   "parameters": {
+    "jsCode": "const w=$input.first().json, b=w.body||{}, q=w.query||{};\nconst k=String(q.k||'').trim();\nif(!/^[a-z0-9-]{1,24}-[0-9a-f]{8}$/.test(k)) return [];\nconst t=b.ticket||{}, c=b.contact||{}, m=b.message||b.msg||{}, ct=b.content||{};\nconst pick=(...xs)=>{for(const x of xs){if(x!==undefined&&x!==null&&x!=='')return x;}return undefined;};\nconst grupo=!!pick(t.isGroup,b.isGroup,c.isGroup);\nconst deMimRaw=pick(b.fromMe,m.fromMe,ct.fromMe,t.fromMe);\nconst deMim=deMimRaw===true||deMimRaw==='true'||deMimRaw===1;\nlet texto=pick(ct.text,ct.body,m.body,b.body,b.text,typeof ct==='string'?ct:undefined)||'';\nconst tipo=pick(ct.type,m.mediaType,b.type)||'';\nif(!texto&&tipo) texto='['+tipo+']';\nconst e={ticketId:grupo?'':String(pick(t.id,b.ticketId,m.ticketId)||''),numero:String(pick(c.number,b.number,m.from)||''),nome:String(pick(c.name,c.pushname)||''),\n deMim,texto:String(texto).slice(0,600),filaId:String(pick(t.queueId,b.queueId)||''),bruto:b};\nif('userId' in t) e.userId=t.userId===null?'':String(t.userId);\nreturn [{json:{k,e}}];"
+   },
+   "id": "d9dff165-49d5-4db1-a60f-9ed0cda8660f",
+   "name": "Normalizar Mensagem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_evento",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p_chave:$json.k,p_e:$json.e}) }}",
+    "options": {}
+   },
+   "id": "47d65086-fbf1-4b0f-b5e1-3e0d06dfc974",
+   "name": "Registrar Evento",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 2. MOTOR (a cada minuto)\nLê as lojas e os atendimentos (lv_gestor_motor) e decide: toque · encaminhar (lead parado) · esperando (aviso ao gerente) · retorno (dia seguinte, 10h–18h) · avaliar (resposta do retorno).\nQuando precisa de texto, pede à IA (gpt-4.1-mini). Primeiro grava no banco o que fez (para nunca repetir), depois envia.",
+    "height": 150,
+    "width": 1500,
+    "color": 5
+   },
+   "id": "ec83bb4b-e7ac-4dd9-a3b4-aa6ce91e6393",
+   "name": "Etiqueta 2 · Motor",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 1
+      }
+     ]
+    }
+   },
+   "id": "44669e5e-7196-406d-a1e3-804b3837453f",
+   "name": "A Cada Minuto",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_motor",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{}",
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "text",
+       "outputPropertyName": "data"
+      }
+     }
+    }
+   },
+   "id": "3b895f71-03ad-4915-9da8-93d99f9152a2",
+   "name": "Ler Motor",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    420
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// ⚠️ MODO TESTE: só age nos números de teste. Trocar para false para liberar para todos os clientes.\nconst SO_TESTE=true;\nconst teste=n=>/1044$|3529$/.test(n)||n==='5521987696766';\nlet lojas=[];try{lojas=JSON.parse($input.first().json.data||'[]');}catch(e){}\nconst agora=Date.now();\nconst sp=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));\nconst h=sp.getHours(), dom=sp.getDay()===0;\nconst min=d=>d?(agora-new Date(d).getTime())/60000:Infinity;\nconst hist=t=>(t.msgs||[]).map(m=>(m.d==='c'?'Cliente: ':'Loja: ')+m.t).join('\\n').slice(-3000);\nconst out=[];\nfor(const L of lojas){\n const c=L.config||{},r=c.rotina||{},a=c.avisos||{},al=a.alertas||{};\n const apiId=(c.leadvox||{}).apiId||'',token=L.apiToken||'';\n if(!apiId||!token) continue;\n const base={chave:L.chave,empresa:L.empresa||'',apiId,token,gerente:a.gerente||'',filaId:Number((c.destino||{}).filaId)||0};\n const ok=n=>!SO_TESTE||teste(String(n||''));\n for(const t of (L.tickets||[])){\n  if(!t.numero||!ok(t.numero)) continue;\n  const humano=t.user_id!==null&&t.user_id!==undefined;\n  const sr=r.semResposta||{};\n  // 1) cliente parou de responder (ainda com a IA, lead não enviado)\n  if(sr.on&&!t.lead&&!t.encaminhado_em&&!humano&&t.cli_primeiro_em&&t.aguardando_desde){\n   const m=min(t.aguardando_desde), prazo=Number(sr.prazo)||60, toques=Array.isArray(sr.toques)?sr.toques:[];\n   if(m>=prazo){out.push({json:{...base,acao:'encaminhar',ticketId:t.ticket_id,numero:t.numero,nome:t.nome,prazo,\n     prompt:[{role:'system',content:'Você resume conversas de WhatsApp de uma loja de veículos para o vendedor. Responda só JSON {\"veiculo\":\"veículo de interesse ou vazio\",\"resumo\":\"até 3 frases: o que o cliente quer e o que ficou faltando\"}.'},{role:'user',content:hist(t)||'(sem mensagens)'}]}});continue;}\n   const n=Number(t.toques)||0;\n   if(n<toques.length&&m>=Number(toques[n])&&h>=8&&h<21){out.push({json:{...base,acao:'toque',ticketId:t.ticket_id,numero:t.numero,nome:t.nome,\n     prompt:[{role:'system',content:'Você escreve, em nome da loja de veículos '+(base.empresa||'')+', uma mensagem curta de WhatsApp para retomar a conversa com um cliente que parou de responder. Regras: 1 ou 2 frases, natural e simpática, sem pressão, sem inventar preço, condição ou estoque, nunca dizer que é IA ou mensagem automática, pode usar o primeiro nome do cliente, retome exatamente o ponto em que a conversa parou. Este é o toque '+(n+1)+' de '+toques.length+(n+1===toques.length?' (último: deixe a porta aberta)':'')+'.'+(sr.orientacao?' Orientação da loja: '+sr.orientacao:'')+' Responda só JSON {\"texto\":\"...\"}.'},{role:'user',content:'Cliente: '+(t.nome||'')+'\\n\\nConversa:\\n'+hist(t)}]}});continue;}\n  }\n  // 2) cliente esperando resposta (Sentinela) — horário comercial\n  if(al.esperando!==false&&base.gerente&&!dom&&h>=8&&h<19&&t.cli_ultimo_em&&(!t.loja_ultimo_em||new Date(t.cli_ultimo_em)>new Date(t.loja_ultimo_em))){\n   const m=min(t.cli_ultimo_em);\n   if(m>=15&&m<240&&(!t.alerta_espera_em||new Date(t.alerta_espera_em)<new Date(t.cli_ultimo_em))){\n    const ult=(t.msgs||[]).filter(x=>x.d==='c').slice(-1)[0];\n    out.push({json:{...base,acao:'esperando',ticketId:t.ticket_id,texto:'⏳ *Cliente esperando resposta* · '+(base.empresa||'loja')+'\\n\\n👤 '+(t.nome||'sem nome')+'\\n📱 '+t.numero+'\\n💬 \"'+String(ult?ult.t:'').slice(0,160)+'\"\\n🕒 Sem resposta há '+Math.round(m)+' min.'}});\n   }\n  }\n }\n // 3) retorno do dia seguinte\n const rt=r.retorno||{};\n if(rt.on&&!dom&&h>=10&&h<18){\n  for(const g of (L.retornar||[]).slice(0,5)){\n   if(!ok(g.telefone)) continue;\n   out.push({json:{...base,acao:'retorno',leadId:g.id,numero:g.telefone,nome:g.nome,veiculo:g.veiculo,\n    prompt:[{role:'system',content:'Você escreve, em nome da loja de veículos '+(base.empresa||'')+', uma mensagem curta de WhatsApp para um cliente que ontem foi passado a um consultor. Pergunte de forma natural se ele conseguiu ser atendido e se ainda precisa de ajuda. 1 ou 2 frases, sem pressão, nunca dizer que é IA ou automático, use o primeiro nome.'+(rt.orientacao?' Orientação da loja: '+rt.orientacao:'')+' Responda só JSON {\"texto\":\"...\"}.'},{role:'user',content:'Cliente: '+(g.nome||'')+'\\nVeículo de interesse: '+(g.veiculo||'não informado')}]}});\n  }\n }\n // 4) resposta ao retorno: precisa de atendimento?\n for(const x of (L.respostas||[])){\n  out.push({json:{...base,acao:'avaliar',retornoId:x.id,ticketId:x.ticket_resposta,numero:x.numero,nome:x.nome,veiculo:x.veiculo,resposta:x.resposta,\n   prompt:[{role:'system',content:'Uma loja de veículos perguntou ao cliente se ele conseguiu ser atendido pelo consultor. Leia a resposta e decida se ele precisa de atendimento da equipe (não foi atendido, quer falar com alguém, tem dúvida, quer negociar, teve problema) ou não (já foi atendido, está tudo certo, sem interesse, agradeceu). Responda só JSON {\"suporte\":true|false,\"motivo\":\"curto\"}.'},{role:'user',content:'Resposta do cliente: '+(x.resposta||'')}]}});\n }\n}\nreturn out;"
+   },
+   "id": "a046c52d-b652-4e67-8003-50f00b8cbf16",
+   "name": "Decidir Ações",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "810f0bb7-903e-42f1-a0fe-1168333838b0",
+       "leftValue": "={{ Array.isArray($json.prompt) }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "4aa6892a-50ea-49d7-aaa3-7f6a9b0a90d1",
+   "name": "Precisa da IA?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    660,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({model:'gpt-4.1-mini',temperature:0.6,response_format:{type:'json_object'},messages:$json.prompt}) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 200
+      }
+     }
+    }
+   },
+   "id": "ec586a5d-2362-4581-98d4-7c6b3e8603fe",
+   "name": "Pedir à IA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    320
+   ],
+   "credentials": {
+    "openAiApi": {
+     "id": "rkzVVFfaDcuB2JsN",
+     "name": "OpenAI LeadVox"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const pedidos=$('Precisa da IA?').all();\nreturn $input.all().map((it,i)=>{const p={...pedidos[i].json};delete p.prompt;let ia={};\n try{ia=JSON.parse(it.json.choices[0].message.content);}catch(e){ia={erro:true};}\n return {json:{...p,ia}};});"
+   },
+   "id": "974bf09c-93b6-4d7a-aadd-edb0ab18bb30",
+   "name": "Ler IA",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    320
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const LV='https://apicrm.leadvox.com.br/v2/api/external/';\nconst LEAD='https://n8n.leadvox.com.br/webhook/gestor-lead?k=';\nconst out=[];const db=(rpc,body)=>out.push({json:{tipo:'db',rpc,body}});\nconst ext=(url,auth,body)=>out.push({json:{tipo:'ext',url,auth,body}});\nconst zap=(x,numero,texto,tag)=>ext(LV+x.apiId,'Bearer '+x.token,{number:numero,body:texto,externalKey:'gestor-'+tag+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)});\nfor(const it of $input.all()){const x=it.json, ia=x.ia||{};\n if(x.acao==='toque'){ if(!ia.texto) continue; db('lv_gestor_marcar',{p_chave:x.chave,p_ticket:x.ticketId,p_acao:'toque'}); zap(x,x.numero,String(ia.texto).slice(0,600),'toque'); }\n else if(x.acao==='encaminhar'){ db('lv_gestor_marcar',{p_chave:x.chave,p_ticket:x.ticketId,p_acao:'encaminhado'});\n  ext(LEAD+x.chave,'',{ticketId:x.ticketId,nome:x.nome,telefone:x.numero,veiculo:String(ia.veiculo||'').slice(0,200),mensagem:String(ia.resumo||'').slice(0,1200),origem:'sem_resposta',prazo:x.prazo}); }\n else if(x.acao==='esperando'){ db('lv_gestor_marcar',{p_chave:x.chave,p_ticket:x.ticketId,p_acao:'alerta_espera'}); zap(x,x.gerente,x.texto,'espera'); }\n else if(x.acao==='retorno'){ if(!ia.texto) continue; db('lv_gestor_retorno',{p_chave:x.chave,p_dados:{leadId:x.leadId,numero:x.numero,nome:x.nome,veiculo:x.veiculo}}); zap(x,x.numero,String(ia.texto).slice(0,600),'retorno'); }\n else if(x.acao==='avaliar'){ if(ia.erro) continue; const sup=ia.suporte===true;\n  db('lv_gestor_retorno',{p_chave:x.chave,p_dados:{id:x.retornoId,status:sup?'suporte':'ok'}});\n  if(sup&&x.ticketId){\n   ext(LEAD+x.chave,'',{ticketId:x.ticketId,nome:x.nome,telefone:x.numero,veiculo:x.veiculo||'',mensagem:'Resposta do cliente: '+String(x.resposta||'').slice(0,500)+(ia.motivo?'\\nMotivo: '+ia.motivo:''),origem:'suporte',concluir:false});\n   if(x.filaId) ext(LV+x.apiId+'/updatequeue','Bearer '+x.token,{ticketId:x.ticketId,queueId:x.filaId});\n  }\n }\n}\nreturn out;"
+   },
+   "id": "cd3fab90-0ae2-4958-ae23-6b5abb87e927",
+   "name": "Montar Chamadas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "id": "c8f6e22d-724c-411b-8dba-19436267a534",
+       "leftValue": "={{ $json.tipo }}",
+       "rightValue": "db",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "1865eafa-a792-48a7-ab1f-5fc56d0dffd7",
+   "name": "Banco ou Envio?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/{{ $json.rpc }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {}
+   },
+   "id": "4496221d-3910-433b-a366-fd964ce60f38",
+   "name": "Gravar no Banco",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1760,
+    320
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $json.url }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "={{ $json.auth || 'none' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 1200
+      }
+     },
+     "timeout": 20000
+    }
+   },
+   "id": "e6c8a485-96ca-4f92-be0a-b13774ad97d2",
+   "name": "Enviar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1760,
+    520
+   ],
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Webhook Eventos": {
+   "main": [
+    [
+     {
+      "node": "Normalizar Mensagem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normalizar Mensagem": {
+   "main": [
+    [
+     {
+      "node": "Registrar Evento",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A Cada Minuto": {
+   "main": [
+    [
+     {
+      "node": "Ler Motor",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ler Motor": {
+   "main": [
+    [
+     {
+      "node": "Decidir Ações",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Decidir Ações": {
+   "main": [
+    [
+     {
+      "node": "Precisa da IA?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Precisa da IA?": {
+   "main": [
+    [
+     {
+      "node": "Pedir à IA",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Montar Chamadas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pedir à IA": {
+   "main": [
+    [
+     {
+      "node": "Ler IA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ler IA": {
+   "main": [
+    [
+     {
+      "node": "Montar Chamadas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Montar Chamadas": {
+   "main": [
+    [
+     {
+      "node": "Banco ou Envio?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Banco ou Envio?": {
+   "main": [
+    [
+     {
+      "node": "Gravar no Banco",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Enviar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Sao_Paulo",
+  "saveDataSuccessExecution": "none"
+ },
+ "pinData": {}
+}
