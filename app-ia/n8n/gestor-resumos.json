@@ -1,0 +1,379 @@
+{
+ "name": "GESTOR AUTO · Resumos (dono e gerente)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## GESTOR AUTO · Resumos (todas as lojas)\nTodo dia às 19h (resumo do dia), às 8h (resumo do dia anterior) e segunda às 8h05 (semana, só dono). Lê as lojas ligadas no Gestor Auto, conta os leads registrados pelo motor e manda pelo WhatsApp da própria loja para o dono e o gerente, conforme o que cada loja ligou em Avisos e Sentinela.",
+    "height": 190,
+    "width": 760,
+    "color": 4
+   },
+   "id": "93eb3578-e6a6-4d17-a0c5-814bc65a1fce",
+   "name": "Etiqueta 0 · Sobre",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -40,
+    -300
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 19 * * *"
+      }
+     ]
+    }
+   },
+   "id": "b2e3bac9-1f35-4fd6-a3ea-d1a6ef5dccc2",
+   "name": "Todo dia 19h",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{json:{tipo:'noite'}}];"
+   },
+   "id": "140eb14b-28de-4bb1-96e4-69320d812ba8",
+   "name": "Tipo noite",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8 * * *"
+      }
+     ]
+    }
+   },
+   "id": "a52dfd3c-69fc-4985-8b22-d92b19a77ed9",
+   "name": "Todo dia 8h",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{json:{tipo:'manha'}}];"
+   },
+   "id": "b72b2663-e184-4f0e-97c6-15ca2aa869f7",
+   "name": "Tipo manha",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "5 8 * * 1"
+      }
+     ]
+    }
+   },
+   "id": "0c181a25-2bd7-405a-be42-52a4f5dc154d",
+   "name": "Segunda 8h05",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{json:{tipo:'semana'}}];"
+   },
+   "id": "4c2165e0-f52d-4965-91b0-e38702c57947",
+   "name": "Tipo semana",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_lojas_ativas",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{}",
+    "options": {}
+   },
+   "id": "2fbacc7d-0a8d-4c94-94b0-7be45ac29e44",
+   "name": "Lojas Ativas",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    180
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "// qual gatilho rodou\nlet t='noite';for(const k of ['noite','manha','semana']){try{if($('Tipo '+k).isExecuted){t=k;}}catch(e){}}\nconst lojas=$('Lojas Ativas').all().flatMap(i=>Array.isArray(i.json)?i.json:(i.json&&i.json.chave?[i.json]:[]));\nconst agora=new Date(), sp=new Date(agora.toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));\nconst inicioHoje=new Date(agora.getTime()-((sp.getHours()*60+sp.getMinutes())*60+sp.getSeconds())*1000);\nconst desde=t==='noite'?inicioHoje:t==='manha'?new Date(inicioHoje.getTime()-86400000):new Date(inicioHoje.getTime()-7*86400000);\nconst ate=t==='noite'?agora:inicioHoje;\nreturn lojas.map(l=>{const c=l.config||{},a=c.avisos||{},s=l.segredos||{};const r=a.resumos||{};\n return {json:{tipo:t,chave:l.chave,empresa:l.empresa||'',apiId:(c.leadvox||{}).apiId||'',apiToken:s.leadvoxToken||'',dono:a.dono||'',gerente:a.gerente||'',ligado:r[t]!==false,desde:desde.toISOString(),ate:ate.toISOString()}};})\n .filter(x=>x.json.ligado&&x.json.apiId&&x.json.apiToken&&(x.json.dono||x.json.gerente));"
+   },
+   "id": "105068f8-076a-4118-8fd3-12878f3c0d5e",
+   "name": "Uma Loja por Item",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_leads_desde",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p_chave:$json.chave,p_desde:$json.desde}) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 300
+      }
+     },
+     "response": {
+      "response": {
+       "responseFormat": "text",
+       "outputPropertyName": "data"
+      }
+     }
+    }
+   },
+   "id": "2d64bfef-a2b8-4914-aa29-d62fde54af3c",
+   "name": "Leads da Loja",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    180
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const out=[];\nconst lojas=$('Uma Loja por Item').all();\n$input.all().forEach((it,i)=>{\n const L=lojas[i].json; let leads=[]; try{leads=JSON.parse(it.json.data||'[]');}catch(e){leads=[];} if(!Array.isArray(leads)) leads=[];\n leads=leads.filter(x=>new Date(x.criado_em)<=new Date(L.ate));\n const fmt=d=>new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});\n const dia=new Date(L.desde).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit'});\n const titulo=L.tipo==='noite'?'Resumo de hoje':L.tipo==='manha'?'Resumo de ontem':'Resumo da semana';\n const ok=leads.filter(x=>x.ok), falha=leads.filter(x=>!x.ok);\n const ac=ok.filter(x=>x.destino==='autocerto').length, fila=ok.filter(x=>x.destino==='fila').length;\n const semResp=leads.filter(x=>x.origem==='sem_resposta').length, sup=leads.filter(x=>x.origem==='suporte').length;\n let t='📊 *'+titulo+' · '+(L.empresa||'loja')+'* ('+dia+(L.tipo==='semana'?' em diante':'')+')\\n\\n';\n if(!leads.length) t+='Nenhum lead qualificado pela IA'+(L.tipo==='semana'?' nesta semana.':' neste período.');\n else{\n  t+='🚗 Leads qualificados pela IA: *'+leads.length+'*\\n';\n  if(ac) t+='✅ Enviados ao AutoCerto: *'+ac+'*\\n';\n  if(fila) t+='🤝 Passados para o Comercial: *'+fila+'*\\n';\n  if(semResp) t+='⏳ Seguiram sem resposta do cliente: *'+semResp+'*\\n';\n  if(sup) t+='🔁 Voltaram pedindo suporte: *'+sup+'*\\n';\n  if(falha.length) t+='⚠️ Não entraram no destino: *'+falha.length+'* (veja abaixo)\\n';\n  if(L.tipo!=='semana'){t+='\\n*Leads*\\n'+leads.slice(-25).map(x=>'• '+fmt(x.criado_em).slice(-5)+' '+(x.nome||'sem nome')+(x.veiculo?' · '+x.veiculo:'')+(x.ok?'':' ⚠️')).join('\\n');}\n  else{const porDia={};leads.forEach(x=>{const d=fmt(x.criado_em).slice(0,5);porDia[d]=(porDia[d]||0)+1;});t+='\\n*Por dia*\\n'+Object.entries(porDia).map(([d,n])=>'• '+d+': '+n).join('\\n');}\n }\n t+='\\n\\n_Resumo automático do Gestor Auto._';\n const para=L.tipo==='semana'?[L.dono]:[L.dono,L.gerente];\n [...new Set(para.filter(Boolean))].forEach((n,j)=>out.push({json:{numero:n,texto:t,apiId:L.apiId,apiToken:L.apiToken,ext:'gestor-resumo-'+L.tipo+'-'+L.chave+'-'+Date.now()+'-'+j}}));\n});\nreturn out;"
+   },
+   "id": "aa1bdbe4-385d-4428-be2b-ec3eb849e458",
+   "name": "Montar Resumo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://apicrm.leadvox.com.br/v2/api/external/{{ $json.apiId }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.apiToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({number:$json.numero,body:$json.texto,externalKey:$json.ext}) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 2000
+      }
+     }
+    }
+   },
+   "id": "fa828ec1-9432-49fd-815d-b46b1e464949",
+   "name": "Enviar Resumo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    180
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 1. LOJAS → LEADS → RESUMO → WHATSAPP\nSó entram lojas com o resumo ligado, a conexão com a LeadVox salva e o WhatsApp do dono ou do gerente preenchido. Semana vai só para o dono.",
+    "height": 150,
+    "width": 1100,
+    "color": 5
+   },
+   "id": "9a568100-61ec-4e83-93d9-45abc4587062",
+   "name": "Etiqueta 1 · Montagem",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    420,
+    -60
+   ]
+  }
+ ],
+ "connections": {
+  "Todo dia 19h": {
+   "main": [
+    [
+     {
+      "node": "Tipo noite",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tipo noite": {
+   "main": [
+    [
+     {
+      "node": "Lojas Ativas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Todo dia 8h": {
+   "main": [
+    [
+     {
+      "node": "Tipo manha",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tipo manha": {
+   "main": [
+    [
+     {
+      "node": "Lojas Ativas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Segunda 8h05": {
+   "main": [
+    [
+     {
+      "node": "Tipo semana",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tipo semana": {
+   "main": [
+    [
+     {
+      "node": "Lojas Ativas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lojas Ativas": {
+   "main": [
+    [
+     {
+      "node": "Uma Loja por Item",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Uma Loja por Item": {
+   "main": [
+    [
+     {
+      "node": "Leads da Loja",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads da Loja": {
+   "main": [
+    [
+     {
+      "node": "Montar Resumo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Montar Resumo": {
+   "main": [
+    [
+     {
+      "node": "Enviar Resumo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Sao_Paulo"
+ },
+ "pinData": {}
+}

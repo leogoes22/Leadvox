@@ -554,7 +554,7 @@
   },
   {
    "parameters": {
-    "jsCode": "const l=$json&&$json.chave?$json:null;\nif(!l) throw new Error('loja nao encontrada ou desligada no Gestor Auto');\nconst c=l.config||{},s=l.segredos||{},d=c.destino||{},e=c.estoque||{},v=$('Validar Lead').first().json;\nconst externo=d.modo!=='interna'&&(d.externo||'autocerto')==='autocerto';\nconst resumo=[v.nome&&('Cliente: '+v.nome),v.tel&&('WhatsApp: '+v.tel),v.desc&&('Veículo: '+v.desc),v.msg&&('Resumo: '+v.msg)].filter(Boolean).join('\\n');\nreturn [{json:{acao:externo?'autocerto':'interna',ticketId:v.ticketId,apiId:(c.leadvox||{}).apiId||'',apiToken:s.leadvoxToken||'',filaId:Number(d.filaId)||0,\n usuario:(e.autocerto||{}).usuario||'',senha:s.autocertoSenha||'',unidade:Number((e.autocerto||{}).unidade)||0,midia:Number(d.midia)||12,interesse:Number(d.interesse)||2,\n resumo,nota:'',ok:false,\n aviso:d.modo!=='interna'&&d.externo==='revendamais'?'Revenda Mais ainda não recebe lead automático; o lead ficou na fila do comercial.':''}}];"
+    "jsCode": "const l=$json&&$json.chave?$json:null;\nif(!l) throw new Error('loja nao encontrada ou desligada no Gestor Auto');\nconst c=l.config||{},s=l.segredos||{},d=c.destino||{},e=c.estoque||{},v=$('Validar Lead').first().json;\nconst externo=d.modo!=='interna'&&(d.externo||'autocerto')==='autocerto';\nconst resumo=[v.nome&&('Cliente: '+v.nome),v.tel&&('WhatsApp: '+v.tel),v.desc&&('Veículo: '+v.desc),v.msg&&('Resumo: '+v.msg)].filter(Boolean).join('\\n');\nreturn [{json:{acao:externo?'autocerto':'interna',ticketId:v.ticketId,apiId:(c.leadvox||{}).apiId||'',apiToken:s.leadvoxToken||'',filaId:Number(d.filaId)||0,\n usuario:(e.autocerto||{}).usuario||'',senha:s.autocertoSenha||'',unidade:Number((e.autocerto||{}).unidade)||0,midia:Number(d.midia)||12,interesse:Number(d.interesse)||2,\n resumo,nota:'',ok:false,chave:l.chave,empresa:l.empresa||'',gerente:(c.avisos||{}).gerente||'',grupo:(c.avisos||{}).grupo||'',alertaFalha:((c.avisos||{}).alertas||{}).falhaDestino!==false,\n aviso:d.modo!=='interna'&&d.externo==='revendamais'?'Revenda Mais ainda não recebe lead automático; o lead ficou na fila do comercial.':''}}];"
    },
    "id": "f9eed298-e439-470d-9509-070dcf995e5c",
    "name": "Preparar Lead",
@@ -814,6 +814,110 @@
    "position": [
     2420,
     700
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "content": "## 4. AVISOS E REGISTRO DO LEAD\nDepois da nota: registra o lead no Supabase (lv_gestor_registrar_lead, usado nos resumos) e avisa o gerente e o grupo da loja pelo WhatsApp da própria loja (API da LeadVox da loja).\n• Deu certo: \"Lead enviado ao AutoCerto\" (ou \"passado para o Comercial\").\n• Falhou: alerta ao gerente com o motivo; o atendimento fica aberto.",
+    "height": 170,
+    "width": 900,
+    "color": 5
+   },
+   "id": "3653ef19-e53a-4897-9a25-40741eff16f1",
+   "name": "Etiqueta 4 · Avisos",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2160,
+    960
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const p=$('Preparar Lead').first().json, v=$('Validar Lead').first().json;\nconst r=$('Resultado AutoCerto').isExecuted?$('Resultado AutoCerto').first().json:null;\nconst externo=p.acao==='autocerto', ok=externo?!!(r&&r.ok):true;\nconst hora=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});\nconst quem=[v.nome&&('👤 '+v.nome),v.tel&&('📱 '+v.tel),v.desc&&('🚗 '+v.desc)].filter(Boolean).join('\\n');\nlet titulo;\nif(externo&&ok) titulo='✅ *Lead enviado ao AutoCerto*';\nelse if(externo) titulo='⚠️ *Lead NÃO entrou no AutoCerto*';\nelse titulo='🤝 *Lead qualificado passado para o Comercial*';\nconst motivo=externo&&!ok?('\\nMotivo: '+String((r&&r.nota)||'').split('\\n')[0].replace('Falha no envio ao AutoCerto: ','')+'\\nO atendimento ficou aberto para a equipe.'):'';\nconst msgGerente=titulo+' · '+(p.empresa||'loja')+'\\n\\n'+quem+(v.msg?'\\n📝 '+v.msg.slice(0,300):'')+'\\n🕒 '+hora+motivo;\nconst msgGrupo=(externo&&ok?'🚗 *Novo lead* · ':externo?'⚠️ *Lead sem AutoCerto* · ':'🚗 *Novo lead* · ')+[v.nome,v.desc].filter(Boolean).join(' · ')+(externo&&ok?' → AutoCerto':externo?' → ver atendimento':' → Comercial');\nconst envios=[];\nif(p.gerente&&(ok||p.alertaFalha)) envios.push({numero:p.gerente,texto:msgGerente,quem:'gerente'});\nif(p.grupo) envios.push({numero:p.grupo,texto:msgGrupo,quem:'grupo'});\nreturn [{json:{registro:{origem:'ia',destino:externo?'autocerto':'fila',ok,nome:v.nome,telefone:v.tel,veiculo:v.desc,ticketId:v.ticketId,erro:externo&&!ok?String((r&&r.nota)||'').slice(0,300):''},envios,apiId:p.apiId,apiToken:p.apiToken,chave:p.chave}}];"
+   },
+   "id": "ed103089-b0ea-4e69-9c68-0b4a4d7f24d0",
+   "name": "Montar Avisos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    1180
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_registrar_lead",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p_chave:$json.chave,p_dados:$json.registro}) }}",
+    "options": {}
+   },
+   "id": "6634ce36-1f59-4908-86ce-9f983bbebb23",
+   "name": "Registrar Lead",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2420,
+    1100
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const d=$('Montar Avisos').first().json; return d.envios.map((e,i)=>({json:{...e,idx:i,apiId:d.apiId,apiToken:d.apiToken}}));"
+   },
+   "id": "b8b6341b-4db1-4fe9-8437-7a4e09175a59",
+   "name": "Um Aviso por Item",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2420,
+    1260
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://apicrm.leadvox.com.br/v2/api/external/{{ $json.apiId }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.apiToken }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({number:$json.numero,body:$json.texto,externalKey:'gestor-aviso-'+$json.quem+'-'+Date.now()+'-'+$json.idx}) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 1500
+      }
+     }
+    }
+   },
+   "id": "68ac8de4-8770-4e68-a677-61b66361b5c1",
+   "name": "Enviar Aviso",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2640,
+    1260
    ],
    "onError": "continueRegularOutput"
   }
@@ -1102,6 +1206,11 @@
       "node": "Concluir?",
       "type": "main",
       "index": 0
+     },
+     {
+      "node": "Montar Avisos",
+      "type": "main",
+      "index": 0
      }
     ]
    ]
@@ -1140,6 +1249,33 @@
     [
      {
       "node": "Nota Interna",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Montar Avisos": {
+   "main": [
+    [
+     {
+      "node": "Registrar Lead",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Um Aviso por Item",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Um Aviso por Item": {
+   "main": [
+    [
+     {
+      "node": "Enviar Aviso",
       "type": "main",
       "index": 0
      }
