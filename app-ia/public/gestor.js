@@ -16,7 +16,7 @@
  }
 
  const PADRAO = {
-  rotina: { qualificou: { on: true }, semResposta: { on: true, toques: [15, 45, 60], orientacao: '' }, retorno: { on: true, orientacao: '' } },
+  rotina: { qualificou: { on: true }, semResposta: { on: true, prazo: 60, orientacao: '' }, retorno: { on: true, orientacao: '' } },
   avisos: { alertas: { suporte: true, esperando: true, falhaDestino: true, whatsapp: true, estoque: true, semResposta: true }, resumos: { manha: true, noite: true, semana: true }, gerente: '', dono: '', grupo: '' },
   estoque: { fonte: 'autocerto', autocerto: { usuario: '', unidade: '' }, revendamais: { feedUrl: '' } },
   destino: { modo: 'externa', externo: 'autocerto', filaId: '', filaNome: '', midia: 12, interesse: 2 },
@@ -25,6 +25,9 @@
  const junta = (a, b) => { const o = Array.isArray(a) ? [...a] : { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? junta(a[k], b[k]) : (b[k] ?? a[k]); return o; };
  const mudou = () => { sujo = true; $('#salvoMsg').textContent = 'Alterações não salvas'; };
  const sw = (id, on, rotulo) => `<button class="sw" role="switch" aria-checked="${on}" aria-label="${esc(rotulo)}" data-sw="${id}"></button>`;
+ const PRAZOS = [5, 10, 15, 20, 30, 45, 60, 75, 90];
+ const toquesDoPrazo = (p) => p >= 15 ? [Math.round(p / 3), Math.round(p * 2 / 3)] : [Math.max(2, Math.round(p / 2))];
+ const tempo = (m) => m < 60 ? m + ' min' : (m % 60 ? Math.floor(m / 60) + 'h' + (m % 60) : (m / 60) + ' h');
  const nomeDestino = () => cfg.destino.modo === 'interna' ? 'a fila do comercial' : 'o ' + (cfg.destino.externo === 'revendamais' ? 'Revenda Mais' : 'AutoCerto');
 
  // ── Rotina ──
@@ -34,17 +37,19 @@
    <div class="chips" style="margin:0"><b style="font-size:15px">${esc(titulo)}</b><span class="pill">${esc(quando)}</span></div>
    <p style="margin-top:4px;color:var(--texto2)">${esc(faz)}</p>${extra}</div>
    <div class="item" style="flex:0 0 auto"><span class="mut peq">${on ? 'Ligado' : 'Desligado'}</span>${sw(id, on, 'Ligar ou desligar: ' + titulo)}</div></div>`;
-  const toques = r.semResposta.toques.map((m) => `<span class="chip on">${m < 60 ? m + ' min' : (m / 60) + ' h'}</span>`).join('');
+  const prazo = PRAZOS.includes(Number(r.semResposta.prazo)) ? Number(r.semResposta.prazo) : 60;
+  const toques = r.semResposta.on ? toquesDoPrazo(prazo).map((m) => `<span class="chip on">toque aos ${tempo(m)}</span>`).join('') : '<span class="mut peq">sem toques: só encaminha</span>';
+  const opcoesPrazo = PRAZOS.map((m) => `<option value="${m}"${m === prazo ? ' selected' : ''}>${tempo(m)}</option>`).join('');
   $('#aba-rotina').innerHTML = `<p class="mut" style="margin-top:18px;max-width:760px">A IA nativa atende. A rotina entra em cima dos atendimentos dela. As mensagens ao cliente são escritas pela IA, a partir da conversa; a loja só dá a orientação.</p>
   <div class="pilha">
   ${etapa(1, 'rotina.qualificou.on', interna ? 'Qualificou → fila do comercial' : 'Qualificou → ' + dest + ' e concluído', 'Na hora',
    interna ? 'Passa o atendimento para a fila do comercial, com uma nota interna com o resumo do lead. A distribuição da LeadVox escolhe o vendedor da vez, e o gerente e o grupo são avisados.'
     : 'Envia o lead com o veículo para o ' + dest + ', cria a nota interna e marca o atendimento como concluído. Nada fica parado no pendente.',
    `<div class="nota">Nota interna: ${interna ? 'Lead qualificado · resumo do lead' : 'Lead enviado para o ' + esc(dest)}</div>`, r.qualificou.on)}
-  ${etapa(2, 'rotina.semResposta.on', 'Cliente não respondeu a IA', r.semResposta.toques.map((m) => m < 60 ? m + ' min' : m / 60 + ' h').join(' · '),
-   'A IA manda os toques retomando a conversa. Sem resposta, o lead vai para ' + nomeDestino() + ' como não qualificado, com nota interna' + (interna ? '.' : ', e o atendimento é concluído.'),
-   `<div class="chips"><span class="mut peq">Toques:</span>${toques}<span class="mut mini">só dentro do horário de atendimento da fila</span></div>
-    <label for="o-sem">Orientação para a IA</label><textarea id="o-sem" rows="2" data-campo="rotina.semResposta.orientacao" placeholder="Ex.: retome o carro que o cliente olhou, ofereça fotos ou simulação, sem pressionar.">${esc(r.semResposta.orientacao)}</textarea>`, r.semResposta.on)}
+  ${etapa(2, 'rotina.semResposta.on', 'Cliente não respondeu a IA', 'segue aos ' + tempo(prazo),
+   'O lead nunca fica parado com a IA. Se o cliente não responder no prazo, ele segue para ' + nomeDestino() + ' como não qualificado, com nota interna' + (interna ? '.' : ', e o atendimento é concluído.') + ' Antes disso, a IA manda os toques retomando a conversa (o botão liga ou desliga só os toques).',
+   `<div class="chips"><label for="prazo" style="margin:0">Prazo para seguir</label><select id="prazo" data-campo="rotina.semResposta.prazo" style="width:auto">${opcoesPrazo}</select>${toques}</div>
+    <label for="o-sem">Orientação para a IA nos toques</label><textarea id="o-sem" rows="2" data-campo="rotina.semResposta.orientacao" placeholder="Ex.: retome o carro que o cliente olhou, ofereça fotos ou simulação, sem pressionar.">${esc(r.semResposta.orientacao)}</textarea>`, r.semResposta.on)}
   ${etapa(3, 'rotina.retorno.on', 'Retorno no dia seguinte', 'Antes de 24 h',
    'A IA pergunta se o vendedor resolveu as dúvidas. Se o cliente precisar de suporte, o atendimento volta para o time comercial' + (interna ? '.' : ' e o lead é reenviado ao ' + dest + '.'),
    `<label for="o-ret">Orientação para a IA</label><textarea id="o-ret" rows="2" data-campo="rotina.retorno.orientacao" placeholder="Ex.: pergunte de forma leve se o vendedor tirou todas as dúvidas; se não, diga que já vai chamar alguém.">${esc(r.retorno.orientacao)}</textarea>`, r.retorno.on)}
@@ -138,6 +143,7 @@
   // ID da API: aceita o endereço inteiro colado e fica só com o código
   if (c === 'leadvox.apiId' && idDaApi(ev.target.value) && ev.target.value.trim() !== idDaApi(ev.target.value)) ev.target.value = idDaApi(ev.target.value);
   poe(c, ev.target.value);
+  if (c === 'rotina.semResposta.prazo') { poe(c, Number(ev.target.value)); mudou(); rotina(); return; }
   if (c === 'destino.filaId') { const q = filas.find((f) => f.id === ev.target.value); cfg.destino.filaNome = q ? q.nome : ''; }
   mudou();
  });

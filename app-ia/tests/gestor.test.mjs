@@ -11,8 +11,10 @@ const ficha=(o={})=>{const s=Math.floor(Date.now()/1000);const d={typ:'app-launc
  const p=Buffer.from(JSON.stringify(d)).toString('base64url');return p+'.'+crypto.sign(null,Buffer.from(p),privateKey).toString('base64url');};
 
 test('limparConfig: só campos conhecidos, telefone com 55, toques válidos',()=>{
- const c=limparConfig({rotina:{semResposta:{toques:[15,'45',1,99999,60]}},avisos:{gerente:'(21) 98765-4321',grupo:'<x>12036@g.us'},destino:{modo:'interna',filaId:'12a'},estoque:{fonte:'outra'},lixo:1});
- assert.deepEqual(c.rotina.semResposta.toques,[15,45,60]);
+ const c=limparConfig({rotina:{semResposta:{prazo:'45'}},avisos:{gerente:'(21) 98765-4321',grupo:'<x>12036@g.us'},destino:{modo:'interna',filaId:'12a'},estoque:{fonte:'outra'},lixo:1});
+ assert.equal(c.rotina.semResposta.prazo,45);assert.deepEqual(c.rotina.semResposta.toques,[15,30]);
+ assert.equal(limparConfig({rotina:{semResposta:{prazo:200}}}).rotina.semResposta.prazo,60);
+ assert.deepEqual(limparConfig({rotina:{semResposta:{prazo:5}}}).rotina.semResposta.toques,[3]);
  assert.equal(c.avisos.gerente,'5521987654321');assert.equal(c.avisos.grupo,'x12036@g.us');
  assert.equal(c.destino.modo,'interna');assert.equal(c.destino.filaId,'12');assert.equal(c.estoque.fonte,'autocerto');
  assert.equal(c.lixo,undefined);assert.equal(c.rotina.qualificou.on,true);

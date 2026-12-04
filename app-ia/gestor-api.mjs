@@ -10,6 +10,10 @@ const SESSAO_H=8;                                   // horas que a tela fica abe
 const EDITORES=new Set(['admin','administrador','super','superadmin','supervisor']);
 const ALERTAS=['suporte','esperando','falhaDestino','whatsapp','estoque','semResposta'];
 const RESUMOS=['manha','noite','semana'];
+// lead sem resposta NUNCA fica parado com a IA: no prazo escolhido pela loja (5 min a 1h30) ele segue para o destino
+export const PRAZOS=[5,10,15,20,30,45,60,75,90];
+// toques de follow-up dentro do prazo: 2 toques (a 1/3 e 2/3) a partir de 15 min; 1 toque no meio abaixo disso
+export const toquesDoPrazo=p=>p>=15?[Math.round(p/3),Math.round(p*2/3)]:[Math.max(2,Math.round(p/2))];
 // chave pública (não é segredo) da ficha assinada do aplicativo global "Gestor Auto" no ZPro da LeadVox
 const GESTOR_PEM='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAi29fgHd9y/Rcq0scAa8w/fAJKrN8o8ueS8MeoPiFjag=\n-----END PUBLIC KEY-----';
 
@@ -37,11 +41,11 @@ export const idDaApi=v=>{const m=String(v??'').match(UUID);return m?m[0].toLower
 const fone=v=>{const s=String(v??'').replace(/\D/g,'');return s.length>=10&&s.length<=13?(s.length<=11?'55'+s:s):'';};
 export function limparConfig(b={}){
  const r=b.rotina||{},a=b.avisos||{},e=b.estoque||{},d=b.destino||{},lv=b.leadvox||{};
- const toques=(Array.isArray(r.semResposta?.toques)?r.semResposta.toques:[15,45,60]).map(Number).filter(n=>Number.isInteger(n)&&n>=5&&n<=1440).slice(0,5);
+ const prazo=PRAZOS.includes(Number(r.semResposta?.prazo))?Number(r.semResposta.prazo):60;
  return {
   rotina:{
    qualificou:{on:bool(r.qualificou?.on)},
-   semResposta:{on:bool(r.semResposta?.on),toques:toques.length?toques:[15,45,60],orientacao:txt(r.semResposta?.orientacao,600)},
+   semResposta:{on:bool(r.semResposta?.on),prazo,toques:toquesDoPrazo(prazo),orientacao:txt(r.semResposta?.orientacao,600)},
    retorno:{on:bool(r.retorno?.on),orientacao:txt(r.retorno?.orientacao,600)}
   },
   avisos:{
