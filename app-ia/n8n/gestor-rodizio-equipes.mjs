@@ -8,6 +8,8 @@
 //  • Eventos e Motor › Decidir Ações / Montar Chamadas: "lead esperando vendedor" vai para todos os gerentes.
 //  • Resumos › Uma Loja por Item / Montar Resumo: resumo do dia para todos os gerentes.
 // Loja com uma fila só e um gerente só continua exatamente como antes.
+// Também em 07/12 (Ferramentas › Montar Resposta, vale para todas as lojas): o estoque manda UMA foto (a principal);
+// consulta com "mais fotos <modelo>" manda as próximas (até 5). Antes mandava 5 de uma vez.
 
 const FILA_DA_VEZ = `;
 // ${'LeadVox Gestor — rodízio entre filas (equipes)'}
