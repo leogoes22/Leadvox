@@ -38,6 +38,13 @@ const fone=v=>{const s=String(v??'').replace(/\D/g,'');return s.length>=10&&s.le
 export function limparConfig(b={}){
  const r=b.rotina||{},a=b.avisos||{},e=b.estoque||{},d=b.destino||{},lv=b.leadvox||{};
  const toques=(Array.isArray(r.semResposta?.toques)?r.semResposta.toques:[15,45,60]).map(Number).filter(n=>Number.isInteger(n)&&n>=5&&n<=1440).slice(0,5);
+ const idFila=v=>String(v??'').replace(/\D/g,'').slice(0,9);
+ // filas do comercial em rodízio (equipes): a 1ª também vai em filaId, para o motor antigo continuar funcionando
+ const filasRod=[];for(const q of Array.isArray(d.filas)?d.filas:[]){const id=idFila(q?.id);if(id&&!filasRod.some(x=>x.id===id))filasRod.push({id,nome:txt(q?.nome,80)});if(filasRod.length>=10)break;}
+ if(!filasRod.length&&idFila(d.filaId))filasRod.push({id:idFila(d.filaId),nome:txt(d.filaNome,80)});
+ // gerentes: cada um com o WhatsApp e a fila (equipe) que acompanha; sem fila = todas
+ const gerentes=[];for(const g of Array.isArray(a.gerentes)?a.gerentes:[]){const f=fone(g?.fone);if(f&&!gerentes.some(x=>x.fone===f))gerentes.push({nome:txt(g?.nome,60),fone:f,filaId:idFila(g?.filaId)});if(gerentes.length>=10)break;}
+ if(!gerentes.length&&fone(a.gerente))gerentes.push({nome:'',fone:fone(a.gerente),filaId:''});
  return {
   rotina:{
    qualificou:{on:bool(r.qualificou?.on)},
@@ -47,7 +54,7 @@ export function limparConfig(b={}){
   avisos:{
    alertas:Object.fromEntries(ALERTAS.map(k=>[k,bool(a.alertas?.[k])])),
    resumos:Object.fromEntries(RESUMOS.map(k=>[k,bool(a.resumos?.[k])])),
-   gerente:fone(a.gerente),dono:fone(a.dono),grupo:txt(a.grupo,80).replace(/[^\w@.\-]/g,'')
+   gerente:gerentes[0]?.fone||'',gerentes,dono:fone(a.dono),grupo:txt(a.grupo,80).replace(/[^\w@.\-]/g,'')
   },
   estoque:{
    fonte:['autocerto','revendamais','leadvox'].includes(e.fonte)?e.fonte:'autocerto',
@@ -57,7 +64,8 @@ export function limparConfig(b={}){
   destino:{
    modo:d.modo==='interna'?'interna':'externa',
    externo:['autocerto','revendamais'].includes(d.externo)?d.externo:'autocerto',
-   filaId:String(d.filaId??'').replace(/\D/g,'').slice(0,9),filaNome:txt(d.filaNome,80),
+   filaId:filasRod[0]?.id||'',filaNome:filasRod[0]?.nome||'',
+   filas:d.modo==='interna'?filasRod:filasRod.slice(0,1),
    midia:Number.isInteger(Number(d.midia))&&Number(d.midia)>0?Number(d.midia):12,
    interesse:Number.isInteger(Number(d.interesse))&&Number(d.interesse)>0?Number(d.interesse):2
   },

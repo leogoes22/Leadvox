@@ -64,3 +64,16 @@ test('ID da API: aceita o endereço inteiro colado',async()=>{
  assert.equal(limparConfig({leadvox:{apiId:'https://apicrm.leadvox.com.br/v2/api/external/be1ff4fa-21ca-4169-b0f6-b4363261b3b6'}}).leadvox.apiId,'be1ff4fa-21ca-4169-b0f6-b4363261b3b6');
  assert.equal(idDaApi('lixo'),'');
 });
+test('limparConfig: várias filas em rodízio e um gerente por equipe',()=>{
+ const c=limparConfig({destino:{modo:'interna',filas:[{id:'18',nome:'Vendas Natália'},{id:'19x',nome:'Vendas Cristopher'},{id:'18',nome:'repetida'},{id:'',nome:'vazia'},{id:'23',nome:'Vendas Guilherme'}]},
+  avisos:{gerentes:[{nome:'Natália',fone:'(21) 98888-7777',filaId:'18'},{nome:'Sem número',fone:'12'},{nome:'Thamiris',fone:'21977776666',filaId:''}]}});
+ assert.deepEqual(c.destino.filas.map(q=>q.id),['18','19','23']);
+ assert.equal(c.destino.filaId,'18');assert.equal(c.destino.filaNome,'Vendas Natália');
+ assert.deepEqual(c.avisos.gerentes,[{nome:'Natália',fone:'5521988887777',filaId:'18'},{nome:'Thamiris',fone:'5521977776666',filaId:''}]);
+ assert.equal(c.avisos.gerente,'5521988887777');
+ // config antiga (uma fila, um gerente) continua valendo
+ const v=limparConfig({destino:{modo:'interna',filaId:'7',filaNome:'Comercial'},avisos:{gerente:'21988887777'}});
+ assert.deepEqual(v.destino.filas,[{id:'7',nome:'Comercial'}]);assert.deepEqual(v.avisos.gerentes,[{nome:'',fone:'5521988887777',filaId:''}]);
+ // ambiente externo: só uma fila (a de suporte)
+ assert.equal(limparConfig({destino:{modo:'externa',filas:[{id:'1'},{id:'2'}]}}).destino.filas.length,1);
+});

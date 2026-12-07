@@ -17,15 +17,27 @@
 
  const PADRAO = {
   rotina: { qualificou: { on: true }, semResposta: { on: true, toques: [15, 45, 60], orientacao: '' }, retorno: { on: true, orientacao: '' } },
-  avisos: { alertas: { suporte: true, esperando: true, falhaDestino: true, whatsapp: true, estoque: true, semResposta: true }, resumos: { manha: true, noite: true, semana: true }, gerente: '', dono: '', grupo: '' },
+  avisos: { alertas: { suporte: true, esperando: true, falhaDestino: true, whatsapp: true, estoque: true, semResposta: true }, resumos: { manha: true, noite: true, semana: true }, gerente: '', gerentes: [], dono: '', grupo: '' },
   estoque: { fonte: 'autocerto', autocerto: { usuario: '', unidade: '' }, revendamais: { feedUrl: '' } },
-  destino: { modo: 'externa', externo: 'autocerto', filaId: '', filaNome: '', midia: 12, interesse: 2 },
+  destino: { modo: 'externa', externo: 'autocerto', filaId: '', filaNome: '', filas: [], midia: 12, interesse: 2 },
   leadvox: { apiId: '' }
  };
  const junta = (a, b) => { const o = Array.isArray(a) ? [...a] : { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? junta(a[k], b[k]) : (b[k] ?? a[k]); return o; };
  const mudou = () => { sujo = true; $('#salvoMsg').textContent = 'Alterações não salvas'; };
  const sw = (id, on, rotulo) => `<button class="sw" role="switch" aria-checked="${on}" aria-label="${esc(rotulo)}" data-sw="${id}"></button>`;
- const nomeDestino = () => cfg.destino.modo === 'interna' ? 'a fila do comercial' : 'o ' + (cfg.destino.externo === 'revendamais' ? 'Revenda Mais' : 'AutoCerto');
+ const nomeDestino = () => cfg.destino.modo === 'interna' ? (cfg.destino.filas.length > 1 ? 'a fila da equipe da vez' : 'a fila do comercial') : 'o ' + (cfg.destino.externo === 'revendamais' ? 'Revenda Mais' : 'AutoCerto');
+ const nomeFila = (id) => (filas.find((q) => q.id === id) || cfg.destino.filas.find((q) => q.id === id) || {}).nome || 'Fila ' + id;
+ // filas escolhidas: a 1ª também fica em filaId (o motor antigo lê esse campo)
+ const acertaFilas = () => { const d = cfg.destino; d.filaId = d.filas[0]?.id || ''; d.filaNome = d.filas[0]?.nome || ''; };
+ // config antiga: uma fila só e um gerente só
+ const migra = () => {
+  const d = cfg.destino, a = cfg.avisos;
+  if (!Array.isArray(d.filas)) d.filas = [];
+  if (!d.filas.length && d.filaId) d.filas = [{ id: d.filaId, nome: d.filaNome || '' }];
+  if (!Array.isArray(a.gerentes)) a.gerentes = [];
+  if (!a.gerentes.length && a.gerente) a.gerentes = [{ nome: '', fone: a.gerente, filaId: '' }];
+  if (!a.gerentes.length) a.gerentes = [{ nome: '', fone: '', filaId: '' }];
+ };
 
  // ── Rotina ──
  function rotina() {
@@ -38,7 +50,7 @@
   $('#aba-rotina').innerHTML = `<p class="mut" style="margin-top:18px;max-width:760px">A IA nativa atende. A rotina entra em cima dos atendimentos dela. As mensagens ao cliente são escritas pela IA, a partir da conversa; a loja só dá a orientação.</p>
   <div class="pilha">
   ${etapa(1, 'rotina.qualificou.on', interna ? 'Qualificou → fila do comercial' : 'Qualificou → ' + dest + ' e concluído', 'Na hora',
-   interna ? 'Passa o atendimento para a fila do comercial, com uma nota interna com o resumo do lead. A distribuição da LeadVox escolhe o vendedor da vez, e o gerente e o grupo são avisados.'
+   interna ? (cfg.destino.filas.length > 1 ? 'Passa o atendimento para a fila da equipe da vez (' + cfg.destino.filas.map((q) => nomeFila(q.id)).join(' → ') + ' → volta), com uma nota interna com o resumo do lead. Dentro da fila, a LeadVox escolhe o vendedor da vez, e o gerente da equipe e o grupo são avisados.' : 'Passa o atendimento para a fila do comercial, com uma nota interna com o resumo do lead. A distribuição da LeadVox escolhe o vendedor da vez, e o gerente e o grupo são avisados.')
     : 'Envia o lead com o veículo para o ' + dest + ', cria a nota interna e marca o atendimento como concluído. Nada fica parado no pendente.',
    `<div class="nota">Nota interna: ${interna ? 'Lead qualificado · resumo do lead' : 'Lead enviado para o ' + esc(dest)}</div>`, r.qualificou.on)}
   ${etapa(2, 'rotina.semResposta.on', 'Cliente não respondeu a IA', r.semResposta.toques.map((m) => m < 60 ? m + ' min' : m / 60 + ' h').join(' · '),
@@ -75,6 +87,27 @@
    <p class="mut peq" style="margin-top:10px">${esc(desc)} Exemplo:</p><div class="zap">${esc(txt.replace('{loja}', loja.empresa || 'sua loja'))}</div></div></div>`;
  }
 
+ // passo 2, distribuição interna: uma ou mais filas (equipes) em rodízio
+ function filasRodizio() {
+  const sel = cfg.destino.filas, lista = filas.length ? filas : sel.map((q) => ({ id: q.id, nome: q.nome || 'Fila ' + q.id }));
+  const ordem = sel.map((q, i) => `<span class="pill">${i + 1}. ${esc(nomeFila(q.id))}</span>`).join('');
+  return `<label style="margin-top:14px">Filas do comercial (equipes)</label>
+   <div class="chips">${lista.length ? lista.map((q) => `<button class="chip${sel.some((x) => x.id === q.id) ? ' on' : ''}" data-fila="${esc(q.id)}" aria-pressed="${sel.some((x) => x.id === q.id)}">${esc(q.nome)}</button>`).join('') : '<span class="mut peq">Conecte a LeadVox no passo 5 para listar as filas.</span>'}</div>
+   ${sel.length > 1 ? `<div class="caixa" style="margin-top:12px"><b>Rodízio entre as equipes</b><div class="chips">${ordem}<span class="mut peq">→ volta para a 1ª</span></div>
+    <p class="mut peq" style="margin-top:8px">Cada lead novo vai para a fila seguinte, na ordem em que você marcou. Dentro da fila, a LeadVox escolhe o vendedor da vez. Cliente que volta cai na mesma equipe.</p></div>`
+    : `<p class="mut peq" style="margin-top:10px">${sel.length ? 'Todo lead vai para essa fila. ' : ''}Marque mais de uma fila para alternar os leads entre as equipes. Quem escolhe o vendedor da vez é a distribuição da própria fila na LeadVox.</p>`}`;
+ }
+ // passo 3: um gerente por equipe (ou um para todas)
+ function gerentesHtml() {
+  const g = cfg.avisos.gerentes, opFila = (atual) => '<option value="">Todas as equipes</option>' + (cfg.destino.modo === 'interna' ? cfg.destino.filas : []).map((q) => `<option value="${esc(q.id)}"${q.id === atual ? ' selected' : ''}>${esc(nomeFila(q.id))}</option>`).join('');
+  return `<div class="caixa" style="margin-top:12px"><b>Gerentes</b><p class="mut peq">Pendências na hora e resumo do dia. Cada gerente recebe os avisos da equipe dele; "Todas as equipes" recebe tudo.</p>
+   ${g.map((x, i) => `<div class="grade" style="gap:10px;margin-top:10px;align-items:end">
+    <div><label for="gn${i}">Nome</label><input id="gn${i}" data-ger="${i}" data-gcampo="nome" value="${esc(x.nome)}" placeholder="Ex.: Natália"></div>
+    <div><label for="gf${i}">WhatsApp</label><input id="gf${i}" data-ger="${i}" data-gcampo="fone" value="${esc(x.fone)}" inputmode="tel" placeholder="(21) 9 ____-____"></div>
+    <div><label for="gq${i}">Equipe</label><div style="display:flex;gap:8px"><select id="gq${i}" data-ger="${i}" data-gcampo="filaId" style="flex:1">${opFila(x.filaId)}</select>${g.length > 1 ? `<button class="bt" data-tirager="${i}" aria-label="Remover gerente">Remover</button>` : ''}</div></div></div>`).join('')}
+   ${g.length < 10 ? '<div class="chips"><button class="bt" data-maisger="1">+ Adicionar gerente</button></div>' : ''}</div>`;
+ }
+
  // ── Configurar ──
  function config() {
   const e = cfg.estoque, d = cfg.destino, a = cfg.avisos, interna = d.modo === 'interna', salvos = new Set(loja.salvos || []);
@@ -96,10 +129,8 @@
    <button class="opt${interna ? '' : ' on'}" data-escolha="destino.modo" data-valor="externa"><b>Ambiente externo</b><span class="mut peq">Vai para o CRM da loja, com nota interna, e o atendimento é concluído.</span></button></div>
    ${interna ? '' : `<div class="chips">${chip('destino.externo', 'autocerto', 'AutoCerto', d.externo)}${chip('destino.externo', 'revendamais', 'Revenda Mais', d.externo)}${chip('x', 'x', 'Outro CRM (em breve)', '', true)}</div>
     <p class="mut peq" style="margin-top:10px">Com estoque e lead no AutoCerto, usa o mesmo login do passo 1.</p>`}
-   <div style="max-width:380px"><label for="fila">Fila do comercial ${interna ? '' : '(para onde volta quem pede suporte)'}</label><select id="fila" data-campo="destino.filaId">${opcoesFila}</select></div>
-   ${interna ? '<p class="mut peq" style="margin-top:10px">Quem escolhe o vendedor da vez é a distribuição da própria fila na LeadVox.</p>' : ''}</div>
-  <div class="card"><h2>3. Quem recebe os avisos</h2><div class="grade" style="gap:12px;margin-top:12px">
-   <div class="caixa"><b>Gerente</b><p class="mut peq">Pendências na hora e resumo do dia.</p><label for="ger">WhatsApp</label><input id="ger" data-campo="avisos.gerente" value="${esc(a.gerente)}" inputmode="tel" placeholder="(21) 9 ____-____"></div>
+   ${interna ? filasRodizio() : `<div style="max-width:380px"><label for="fila">Fila do comercial (para onde volta quem pede suporte)</label><select id="fila" data-campo="destino.filaId">${opcoesFila}</select></div>`}</div>
+  <div class="card"><h2>3. Quem recebe os avisos</h2>${gerentesHtml()}<div class="grade" style="gap:12px;margin-top:12px">
    <div class="caixa"><b>Dono</b><p class="mut peq">Resumo completo do dia e da semana.</p><label for="dono">WhatsApp</label><input id="dono" data-campo="avisos.dono" value="${esc(a.dono)}" inputmode="tel" placeholder="(21) 9 ____-____"></div>
    <div class="caixa"><b>Grupo da loja</b><p class="mut peq">Curto: para quem foi cada lead e quem ficou sem vendedor.</p><label for="grp">ID do grupo do WhatsApp</label><input id="grp" data-campo="avisos.grupo" value="${esc(a.grupo)}" placeholder="1203…@g.us"></div></div>
    <p class="mut peq" style="margin-top:12px">Os avisos saem pelo número de avisos da LeadVox, não pelo número de atendimento da loja.</p></div>
@@ -129,16 +160,25 @@
   if (!podeEditar) return;
   if (b.dataset.sw) { poe(b.dataset.sw, !pega(b.dataset.sw)); mudou(); render(); return; }
   if (b.dataset.escolha && b.dataset.escolha !== 'x') { poe(b.dataset.escolha, b.dataset.valor); mudou(); render(); return; }
+  if (b.dataset.fila) {
+   const d = cfg.destino, id = b.dataset.fila, i = d.filas.findIndex((q) => q.id === id);
+   if (i >= 0) d.filas.splice(i, 1); else d.filas.push({ id, nome: nomeFila(id) });
+   acertaFilas(); cfg.avisos.gerentes.forEach((g) => { if (g.filaId && !d.filas.some((q) => q.id === g.filaId)) g.filaId = ''; });
+   mudou(); render(); return;
+  }
+  if (b.dataset.maisger) { cfg.avisos.gerentes.push({ nome: '', fone: '', filaId: '' }); mudou(); render(); return; }
+  if (b.dataset.tirager) { cfg.avisos.gerentes.splice(Number(b.dataset.tirager), 1); mudou(); render(); return; }
   if (b.dataset.testar) return testar(b.dataset.testar, b);
   if (b.id === 'salvar') return salvar();
  });
  document.addEventListener('input', (ev) => {
   if (ev.target.dataset?.rascunho) { rascunho[ev.target.dataset.rascunho] = ev.target.value; return; }
+  if (ev.target.dataset?.ger !== undefined && podeEditar) { const g = cfg.avisos.gerentes[Number(ev.target.dataset.ger)]; if (g) { g[ev.target.dataset.gcampo] = ev.target.value; cfg.avisos.gerente = cfg.avisos.gerentes.find((x) => x.fone)?.fone || ''; mudou(); } return; }
   const c = ev.target.dataset?.campo; if (!c || !podeEditar) return;
   // ID da API: aceita o endereço inteiro colado e fica só com o código
   if (c === 'leadvox.apiId' && idDaApi(ev.target.value) && ev.target.value.trim() !== idDaApi(ev.target.value)) ev.target.value = idDaApi(ev.target.value);
   poe(c, ev.target.value);
-  if (c === 'destino.filaId') { const q = filas.find((f) => f.id === ev.target.value); cfg.destino.filaNome = q ? q.nome : ''; }
+  if (c === 'destino.filaId') { const q = filas.find((f) => f.id === ev.target.value); cfg.destino.filaNome = q ? q.nome : ''; cfg.destino.filas = ev.target.value ? [{ id: ev.target.value, nome: cfg.destino.filaNome }] : []; }
   mudou();
  });
 
@@ -189,9 +229,13 @@
    let d;
    if (ficha) { d = await api('entrar', { ficha }); sessao = d.sessao; try { sessionStorage.setItem('gestor', sessao); } catch {} history.replaceState(null, '', location.pathname); }
    else { try { sessao = sessionStorage.getItem('gestor') || ''; } catch {} if (!sessao) throw new Error('Abra o Gestor Auto pelo menu da LeadVox.'); d = await api('carregar'); }
-   loja = d.loja; podeEditar = !!d.pessoa?.podeEditar; cfg = junta(PADRAO, loja.config || {});
+   loja = d.loja; podeEditar = !!d.pessoa?.podeEditar; cfg = junta(PADRAO, loja.config || {}); migra();
    $('#status').textContent = loja.empresa || 'Loja conectada'; $('#status').className = 'pill ok';
    $('#leitura').hidden = podeEditar; $('#app').hidden = false; render();
+   // lista as filas da loja com o token já salvo (para marcar as equipes do rodízio)
+   if (podeEditar && cfg.leadvox.apiId && (loja.salvos || []).includes('leadvoxToken')) {
+    try { const f = await api('testar', { tipo: 'leadvox', chave: loja.chave, apiId: cfg.leadvox.apiId }); if (f.filas) { filas = f.filas; cfg.destino.filas.forEach((q) => { const n = filas.find((x) => x.id === q.id); if (n) q.nome = n.nome; }); config(); render(); } } catch {}
+   }
   } catch (e) { $('#status').textContent = 'Sem acesso'; $('#erroGeral').textContent = e.message; $('#erroGeral').hidden = false; }
  }
  iniciar();
