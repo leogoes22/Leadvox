@@ -35,6 +35,10 @@ begin
  perform pg_advisory_xact_lock(hashtext('lv_gestor_reservar'));
  for x in select e from jsonb_array_elements(coalesce(p_acoes,'[]'::jsonb)) e loop
   v_n:=0;
+  -- falhou há pouco: espera 10 min, para as 3 tentativas não se gastarem todas numa queda curta da IA ou da API
+  continue when exists(select 1 from leadvox_private.gestor_falhas f
+   where f.chave=x->>'chave' and f.acao=x->>'acao' and f.criado_em>now()-interval '10 minutes'
+     and f.alvo=coalesce(nullif(x->>'leadId',''),nullif(x->>'retornoId',''),x->>'ticketId',''));
   case x->>'acao'
   when 'toque' then
    update leadvox_private.gestor_tickets set toques=toques+1
@@ -91,7 +95,7 @@ begin
 end;$$;
 
 -- p: {chave, acao, ticketId|leadId|retornoId, motivo, repetir}. repetir=true só quando é certo que a mensagem não saiu.
--- Devolve a ação para o próximo ciclo, até 3 falhas em 24 h (encaminhar volta sozinho pela regra dos 10 min).
+-- Devolve a ação para nova tentativa (10 min depois), até 3 falhas em 24 h (encaminhar volta sozinho pela regra dos 10 min).
 create or replace function public.lv_gestor_falhou(p jsonb) returns void
 language plpgsql security definer set search_path='' as $$
 declare v_alvo text:=coalesce(nullif(p->>'leadId',''),nullif(p->>'retornoId',''),p->>'ticketId',''); v_n int;
