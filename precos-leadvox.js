@@ -26,15 +26,15 @@
         resumo: "CRM completo com funil, campanhas e agentes de IA.",
         itens: ["Tudo do Basic", "Campanhas", "Agentes de IA", "Créditos de IA", "Funil e Kanban", "Tarefas", "Agenda", "Formulários"] },
       { id: 3, nome: "LeadVox Business", preco: 597.00, usuarios: 50, conexoes: 10,
+        bonus: "Ganhe 1 recarga IA Start na contratação",
         resumo: "Para operações grandes, com integrações e telefonia.",
         itens: ["Tudo do Pro", "Comunicados", "Integrações de IA", "Histórico dos agentes de IA", "Relacionamento", "Agendamento público", "Catálogo de produtos", "Cobranças (pagamentos)", "Comentários das redes sociais", "Protocolos", "Registro de chamadas, WaVoIP e WebPhone (SIP)", "API externa", "Google Calendar, WooCommerce e Nuvemshop", "Aplicativos personalizados"] }
     ],
-    testeDias: 7,             // teste grátis dos 3 planos (Super Admin → Planos)
     /* Créditos de IA (Super Admin → IA da plataforma → pacotes): usados pelos Agentes de IA dos planos Pro e Business */
     pacotesIA: [
-      { nome: "IA Start", preco: 197.00, credito: 220.00, uso: "até 30 atendimentos/dia" },
-      { nome: "IA Plus",  preco: 497.00, credito: 600.00, uso: "até 100 atendimentos/dia" },
-      { nome: "IA Max",   preco: 997.00, credito: 1200.00, uso: "até 200 atendimentos/dia" }
+      { nome: "IA Start", preco: 197.00, credito: 220.00, uso: "aproximadamente 1.000 atendimentos/mês" },
+      { nome: "IA Plus",  preco: 497.00, credito: 600.00, uso: "aproximadamente 3.000 atendimentos/mês" },
+      { nome: "IA Max",   preco: 997.00, credito: 1200.00, uso: "aproximadamente 6.000 atendimentos/mês" }
     ],
     ia: {
       nome: "IA SDR LeadVox personalizada",
@@ -110,7 +110,8 @@
         + (p.destaque ? '<span class="lvp-selo">' + esc(p.destaque) + '</span>' : '')
         + '<div class="k">Plano</div><h3>' + esc(p.nome) + '</h3>'
         + '<div class="v">' + brl(p.preco) + '<small>/mês</small></div>'
-        + '<div class="lvp-teste">🎁 ' + P.testeDias + ' dias grátis para testar</div>'
+        + '<div class="lvp-teste">🛡️ Garantia de ' + P.garantiaDias + ' dias ou seu dinheiro de volta</div>'
+        + (p.bonus ? '<div class="lvp-teste">🎁 ' + esc(p.bonus) + '</div>' : '')
         + '<div class="de">' + esc(p.resumo) + '</div>'
         + '<div class="lvp-cap"><span>👥 ' + p.usuarios + ' usuários</span><span>📱 ' + p.conexoes + (p.conexoes === 1 ? ' conexão' : ' conexões') + '</span></div>'
         + '<ul>' + p.itens.map(function(i){ return '<li>' + esc(i) + '</li>'; }).join("") + '</ul>'
@@ -123,7 +124,7 @@
       +     '<p>Planos mensais, pré-pagos e sem fidelidade. Você cria a conta, conecta o WhatsApp e começa a atender.</p></div>')
       +   '<div class="lvp-grid">' + cards + '</div>'
       +   '<div class="lvp-card lvp-add"><div class="k">Créditos de IA · para os Agentes de IA do Pro e do Business</div>'
-      +     '<p>A IA atende com créditos: você recarrega o pacote que combina com o seu volume e acompanha o saldo no painel.</p>'
+      +     '<p>A IA atende com créditos: você recarrega o pacote que combina com o seu volume e acompanha o saldo no painel. A recarga não é mensalidade: o crédito é gasto conforme o uso e pode durar mais de um mês.</p>'
       +     '<div class="lvp-pac">' + P.pacotesIA.map(function(k){
               return '<div><strong>' + esc(k.nome) + '</strong><span class="pv">' + brl(k.preco) + '</span>'
                 + '<small>' + brl(k.credito) + ' em créditos · ' + esc(k.uso) + '</small></div>';
@@ -134,7 +135,7 @@
       +   '<div class="lvp-card lvp-add"><div class="k">Serviços da nossa equipe</div>'
       +     '<p>Implementação, site, tráfego pago e outros serviços. Os valores são apresentados na conversa com nosso especialista, de acordo com o que a sua operação precisa.</p>'
       +     '<div class="lvp-chips">' + P.adicionais.map(function(a){ return '<span title="' + esc(a.desc) + '">' + esc(a.nome) + '</span>'; }).join("") + '</div></div>'
-      +   '<p class="lvp-obs">' + P.testeDias + ' dias grátis · pré-pago · sem fidelidade · garantia de ' + P.garantiaDias + ' dias. Já é cliente? <a href="' + P.login + '" target="_blank" rel="noopener">Entrar</a> · Dúvidas? <a href="' + P.ajuda + '" target="_blank" rel="noopener">Central de ajuda</a></p>'
+      +   '<p class="lvp-obs">Pré-pago · sem fidelidade · garantia de ' + P.garantiaDias + ' dias. Já é cliente? <a href="' + P.login + '" target="_blank" rel="noopener">Entrar</a> · Dúvidas? <a href="' + P.ajuda + '" target="_blank" rel="noopener">Central de ajuda</a></p>'
       + '</div>';
   }
   P.render = render;

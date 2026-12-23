@@ -92,8 +92,8 @@
   },
   {
    "parameters": {
-    "content": "## 2. MOTOR (a cada minuto)\nLê as lojas e os atendimentos (lv_gestor_motor) e decide: toque · encaminhar (lead parado) · esperando (aviso ao gerente) · retorno (dia seguinte, 10h–18h) · avaliar (resposta do retorno).\nQuando precisa de texto, pede à IA (gpt-4.1-mini). Primeiro grava no banco o que fez (para nunca repetir), depois envia.",
-    "height": 150,
+    "content": "## 2. MOTOR (a cada minuto)\nLê as lojas e os atendimentos (lv_gestor_motor) e decide: toque · encaminhar (lead parado) · esperando (aviso ao gerente) · retorno (dia seguinte, 10h–18h) · avaliar (resposta do retorno).\nQuando precisa de texto, pede à IA (gpt-4.1-mini). Primeiro reserva a ação no banco (para nunca repetir), depois chama a IA e envia pelo fluxo \"GESTOR AUTO · Envio por Loja\", com uma fila por WhatsApp.\nAntes de importar: rodar gestor_auto_fila.sql e importar gestor-envio.json.",
+    "height": 190,
     "width": 1500,
     "color": 5
    },
@@ -161,7 +161,7 @@
   },
   {
    "parameters": {
-    "jsCode": "// ⚠️ MODO TESTE: só age nos números de teste. Trocar para false para liberar para todos os clientes.\nconst SO_TESTE=true;\nconst teste=n=>/1044$|3529$/.test(n)||n==='5521987696766';\nlet lojas=[];try{lojas=JSON.parse($input.first().json.data||'[]');}catch(e){}\nconst agora=Date.now();\nconst sp=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));\nconst h=sp.getHours(), dom=sp.getDay()===0;\nconst min=d=>d?(agora-new Date(d).getTime())/60000:Infinity;\nconst hist=t=>(t.msgs||[]).map(m=>(m.d==='c'?'Cliente: ':'Loja: ')+m.t).join('\\n').slice(-3000);\nconst out=[];\nfor(const L of lojas){\n const c=L.config||{},r=c.rotina||{},a=c.avisos||{},al=a.alertas||{};\n const apiId=(c.leadvox||{}).apiId||'',token=L.apiToken||'';\n if(!apiId||!token) continue;\n const base={chave:L.chave,empresa:L.empresa||'',apiId,token,gerente:a.gerente||'',filaId:Number((c.destino||{}).filaId)||0};\n const ok=n=>!SO_TESTE||teste(String(n||''));\n for(const t of (L.tickets||[])){\n  if(!t.numero||!ok(t.numero)) continue;\n  const humano=t.user_id!==null&&t.user_id!==undefined;\n  const sr=r.semResposta||{};\n  // 1) cliente parou de responder (ainda com a IA, lead não enviado)\n  if(sr.on&&!t.lead&&!t.encaminhado_em&&!humano&&t.cli_primeiro_em&&t.aguardando_desde){\n   const m=min(t.aguardando_desde), prazo=Number(sr.prazo)||60, toques=Array.isArray(sr.toques)?sr.toques:[];\n   if(m>=prazo){out.push({json:{...base,acao:'encaminhar',ticketId:t.ticket_id,numero:t.numero,nome:t.nome,prazo,\n     prompt:[{role:'system',content:'Você resume conversas de WhatsApp de uma loja de veículos para o vendedor. Responda só JSON {\"veiculo\":\"veículo de interesse ou vazio\",\"resumo\":\"até 3 frases: o que o cliente quer e o que ficou faltando\"}.'},{role:'user',content:hist(t)||'(sem mensagens)'}]}});continue;}\n   const n=Number(t.toques)||0;\n   if(n<toques.length&&m>=Number(toques[n])&&h>=8&&h<21){out.push({json:{...base,acao:'toque',ticketId:t.ticket_id,numero:t.numero,nome:t.nome,\n     prompt:[{role:'system',content:'Você escreve, em nome da loja de veículos '+(base.empresa||'')+', uma mensagem curta de WhatsApp para retomar a conversa com um cliente que parou de responder. Regras: 1 ou 2 frases, natural e simpática, sem pressão, sem inventar preço, condição ou estoque, nunca dizer que é IA ou mensagem automática, pode usar o primeiro nome do cliente, retome exatamente o ponto em que a conversa parou. Este é o toque '+(n+1)+' de '+toques.length+(n+1===toques.length?' (último: deixe a porta aberta)':'')+'.'+(sr.orientacao?' Orientação da loja: '+sr.orientacao:'')+' Responda só JSON {\"texto\":\"...\"}.'},{role:'user',content:'Cliente: '+(t.nome||'')+'\\n\\nConversa:\\n'+hist(t)}]}});continue;}\n  }\n  // 2) cliente esperando resposta (Sentinela) — horário comercial\n  if(al.esperando!==false&&base.gerente&&!dom&&h>=8&&h<19&&t.cli_ultimo_em&&(!t.loja_ultimo_em||new Date(t.cli_ultimo_em)>new Date(t.loja_ultimo_em))){\n   const m=min(t.cli_ultimo_em);\n   if(m>=15&&m<240&&(!t.alerta_espera_em||new Date(t.alerta_espera_em)<new Date(t.cli_ultimo_em))){\n    const ult=(t.msgs||[]).filter(x=>x.d==='c').slice(-1)[0];\n    out.push({json:{...base,acao:'esperando',ticketId:t.ticket_id,texto:'⏳ *Cliente esperando resposta* · '+(base.empresa||'loja')+'\\n\\n👤 '+(t.nome||'sem nome')+'\\n📱 '+t.numero+'\\n💬 \"'+String(ult?ult.t:'').slice(0,160)+'\"\\n🕒 Sem resposta há '+Math.round(m)+' min.'}});\n   }\n  }\n }\n // 3) retorno do dia seguinte\n const rt=r.retorno||{};\n if(rt.on&&!dom&&h>=10&&h<18){\n  for(const g of (L.retornar||[]).slice(0,5)){\n   if(!ok(g.telefone)) continue;\n   out.push({json:{...base,acao:'retorno',leadId:g.id,numero:g.telefone,nome:g.nome,veiculo:g.veiculo,\n    prompt:[{role:'system',content:'Você escreve, em nome da loja de veículos '+(base.empresa||'')+', uma mensagem curta de WhatsApp para um cliente que ontem foi passado a um consultor. Pergunte de forma natural se ele conseguiu ser atendido e se ainda precisa de ajuda. 1 ou 2 frases, sem pressão, nunca dizer que é IA ou automático, use o primeiro nome.'+(rt.orientacao?' Orientação da loja: '+rt.orientacao:'')+' Responda só JSON {\"texto\":\"...\"}.'},{role:'user',content:'Cliente: '+(g.nome||'')+'\\nVeículo de interesse: '+(g.veiculo||'não informado')}]}});\n  }\n }\n // 4) resposta ao retorno: precisa de atendimento?\n for(const x of (L.respostas||[])){\n  out.push({json:{...base,acao:'avaliar',retornoId:x.id,ticketId:x.ticket_resposta,numero:x.numero,nome:x.nome,veiculo:x.veiculo,resposta:x.resposta,\n   prompt:[{role:'system',content:'Uma loja de veículos perguntou ao cliente se ele conseguiu ser atendido pelo consultor. Leia a resposta e decida se ele precisa de atendimento da equipe (não foi atendido, quer falar com alguém, tem dúvida, quer negociar, teve problema) ou não (já foi atendido, está tudo certo, sem interesse, agradeceu). Responda só JSON {\"suporte\":true|false,\"motivo\":\"curto\"}.'},{role:'user',content:'Resposta do cliente: '+(x.resposta||'')}]}});\n }\n}\nreturn out;"
+    "jsCode": "// ⚠️ MODO TESTE: só age nos números de teste. Trocar para false para liberar para todos os clientes.\nconst SO_TESTE=true;\nconst teste=n=>/1044$|3529$/.test(n)||n==='5521987696766';\nlet lojas=[];try{lojas=JSON.parse($input.first().json.data||'[]');}catch(e){}\nconst agora=Date.now();\nconst sp=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));\nconst h=sp.getHours(), dom=sp.getDay()===0;\nconst min=d=>d?(agora-new Date(d).getTime())/60000:Infinity;\nconst hist=t=>(t.msgs||[]).map(m=>(m.d==='c'?'Cliente: ':'Loja: ')+m.t).join('\\n').slice(-3000);\nconst out=[];\nfor(const L of lojas){\n const c=L.config||{},r=c.rotina||{},a=c.avisos||{},al=a.alertas||{};\n const apiId=(c.leadvox||{}).apiId||'',token=L.apiToken||'';\n if(!apiId||!token) continue;\n const base={chave:L.chave,empresa:L.empresa||'',apiId,token,gerente:a.gerente||'',gerentes:(Array.isArray(a.gerentes)?a.gerentes:[]).map(x=>x&&x.fone).filter(Boolean),filaId:Number((c.destino||{}).filaId)||0};\n const ok=n=>!SO_TESTE||teste(String(n||''));\n for(const t of (L.tickets||[])){\n  if(!t.numero||!ok(t.numero)) continue;\n  const humano=t.user_id!==null&&t.user_id!==undefined;\n  const sr=r.semResposta||{};\n  // 1) cliente parou de responder (ainda com a IA, lead não enviado)\n  if(!t.lead&&!humano&&t.cli_primeiro_em&&t.aguardando_desde){\n   // encaminhado há mais de 10 min e sem registro do lead: não chegou. Tenta até 3 vezes e depois chama o gerente\n   const tent=Number(t.encaminhar_tentativas)||0;\n   if(t.encaminhado_em&&min(t.encaminhado_em)<10) continue;\n   if(tent>=3){ if(base.gerente&&!t.alerta_falha_em) out.push({json:{...base,acao:'naoEncaminhou',ticketId:t.ticket_id,texto:'⚠️ *Lead parado NÃO seguiu para o destino* · '+(base.empresa||'loja')+'\\n\\n👤 '+(t.nome||'sem nome')+'\\n📱 '+t.numero+'\\nO sistema tentou 3 vezes. Abra o atendimento e siga com o cliente.'}}); continue; }\n   const m=min(t.aguardando_desde), prazo=Number(sr.prazo)||60, toques=sr.on!==false&&Array.isArray(sr.toques)?sr.toques:[]; // o botão desliga só os toques\n   if(m>=prazo){out.push({json:{...base,acao:'encaminhar',ticketId:t.ticket_id,numero:t.numero,nome:t.nome,prazo,\n     prompt:[{role:'system',content:'Você resume conversas de WhatsApp de uma loja de veículos para o vendedor. Responda só JSON {\"veiculo\":\"veículo de interesse ou vazio\",\"resumo\":\"até 3 frases: o que o cliente quer e o que ficou faltando\"}.'},{role:'user',content:hist(t)||'(sem mensagens)'}]}});continue;}\n   const n=Number(t.toques)||0;\n   if(!t.encaminhado_em&&n<toques.length&&m>=Number(toques[n])&&h>=8&&h<21){out.push({json:{...base,acao:'toque',toques:n,ticketId:t.ticket_id,numero:t.numero,nome:t.nome,\n     prompt:[{role:'system',content:'Você escreve, em nome da loja de veículos '+(base.empresa||'')+', uma mensagem curta de WhatsApp para retomar a conversa com um cliente que parou de responder. Regras: 1 ou 2 frases, natural e simpática, sem pressão, sem inventar preço, condição ou estoque, nunca dizer que é IA ou mensagem automática, pode usar o primeiro nome do cliente, retome exatamente o ponto em que a conversa parou. Este é o toque '+(n+1)+' de '+toques.length+(n+1===toques.length?' (último: deixe a porta aberta)':'')+'.'+(sr.orientacao?' Orientação da loja: '+sr.orientacao:'')+' Responda só JSON {\"texto\":\"...\"}.'},{role:'user',content:'Cliente: '+(t.nome||'')+'\\n\\nConversa:\\n'+hist(t)}]}});continue;}\n  }\n  // 2) cliente esperando resposta (Sentinela) — horário comercial\n  if(al.esperando!==false&&base.gerente&&!dom&&h>=8&&h<19&&t.cli_ultimo_em&&(!t.loja_ultimo_em||new Date(t.cli_ultimo_em)>new Date(t.loja_ultimo_em))){\n   const m=min(t.cli_ultimo_em);\n   if(m>=15&&m<240&&(!t.alerta_espera_em||new Date(t.alerta_espera_em)<new Date(t.cli_ultimo_em))){\n    const ult=(t.msgs||[]).filter(x=>x.d==='c').slice(-1)[0];\n    out.push({json:{...base,acao:'esperando',ticketId:t.ticket_id,texto:'⏳ *Cliente esperando resposta* · '+(base.empresa||'loja')+'\\n\\n👤 '+(t.nome||'sem nome')+'\\n📱 '+t.numero+'\\n💬 \"'+String(ult?ult.t:'').slice(0,160)+'\"\\n🕒 Sem resposta há '+Math.round(m)+' min.'}});\n   }\n  }\n }\n // 3) retorno do dia seguinte\n const rt=r.retorno||{};\n if(rt.on&&!dom&&h>=10&&h<18){\n  for(const g of (L.retornar||[]).slice(0,5)){\n   if(!ok(g.telefone)) continue;\n   out.push({json:{...base,acao:'retorno',leadId:g.id,numero:g.telefone,nome:g.nome,veiculo:g.veiculo,\n    prompt:[{role:'system',content:'Você escreve, em nome da loja de veículos '+(base.empresa||'')+', uma mensagem curta de WhatsApp para um cliente que ontem foi passado a um consultor. Pergunte de forma natural se ele conseguiu ser atendido e se ainda precisa de ajuda. 1 ou 2 frases, sem pressão, nunca dizer que é IA ou automático, use o primeiro nome.'+(rt.orientacao?' Orientação da loja: '+rt.orientacao:'')+' Responda só JSON {\"texto\":\"...\"}.'},{role:'user',content:'Cliente: '+(g.nome||'')+'\\nVeículo de interesse: '+(g.veiculo||'não informado')}]}});\n  }\n }\n // 4) resposta ao retorno: precisa de atendimento?\n for(const x of (L.respostas||[])){\n  if(!ok(x.numero)||(x.avaliando_em&&min(x.avaliando_em)<10)) continue;\n  out.push({json:{...base,acao:'avaliar',retornoId:x.id,ticketId:x.ticket_resposta,numero:x.numero,nome:x.nome,veiculo:x.veiculo,resposta:x.resposta,\n   prompt:[{role:'system',content:'Uma loja de veículos perguntou ao cliente se ele conseguiu ser atendido pelo consultor. Leia a resposta e decida se ele precisa de atendimento da equipe (não foi atendido, quer falar com alguém, tem dúvida, quer negociar, teve problema) ou não (já foi atendido, está tudo certo, sem interesse, agradeceu). Responda só JSON {\"suporte\":true|false,\"motivo\":\"curto\"}.'},{role:'user',content:'Resposta do cliente: '+(x.resposta||'')}]}});\n }\n}\nreturn out;"
    },
    "id": "a046c52d-b652-4e67-8003-50f00b8cbf16",
    "name": "Decidir Ações",
@@ -201,7 +201,7 @@
    "type": "n8n-nodes-base.if",
    "typeVersion": 2,
    "position": [
-    660,
+    1320,
     420
    ]
   },
@@ -228,7 +228,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    880,
+    1540,
     320
    ],
    "credentials": {
@@ -248,21 +248,21 @@
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    1100,
+    1760,
     320
    ]
   },
   {
    "parameters": {
-    "jsCode": "const LV='https://apicrm.leadvox.com.br/v2/api/external/';\nconst LEAD='https://n8n.leadvox.com.br/webhook/gestor-lead?k=';\nconst out=[];const db=(rpc,body)=>out.push({json:{tipo:'db',rpc,body}});\nconst ext=(url,auth,body)=>out.push({json:{tipo:'ext',url,auth,body}});\nconst zap=(x,numero,texto,tag)=>ext(LV+x.apiId,'Bearer '+x.token,{number:numero,body:texto,externalKey:'gestor-'+tag+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)});\nfor(const it of $input.all()){const x=it.json, ia=x.ia||{};\n if(x.acao==='toque'){ if(!ia.texto) continue; db('lv_gestor_marcar',{p_chave:x.chave,p_ticket:x.ticketId,p_acao:'toque'}); zap(x,x.numero,String(ia.texto).slice(0,600),'toque'); }\n else if(x.acao==='encaminhar'){ db('lv_gestor_marcar',{p_chave:x.chave,p_ticket:x.ticketId,p_acao:'encaminhado'});\n  ext(LEAD+x.chave,'',{ticketId:x.ticketId,nome:x.nome,telefone:x.numero,veiculo:String(ia.veiculo||'').slice(0,200),mensagem:String(ia.resumo||'').slice(0,1200),origem:'sem_resposta',prazo:x.prazo}); }\n else if(x.acao==='esperando'){ db('lv_gestor_marcar',{p_chave:x.chave,p_ticket:x.ticketId,p_acao:'alerta_espera'}); zap(x,x.gerente,x.texto,'espera'); }\n else if(x.acao==='retorno'){ if(!ia.texto) continue; db('lv_gestor_retorno',{p_chave:x.chave,p_dados:{leadId:x.leadId,numero:x.numero,nome:x.nome,veiculo:x.veiculo}}); zap(x,x.numero,String(ia.texto).slice(0,600),'retorno'); }\n else if(x.acao==='avaliar'){ if(ia.erro) continue; const sup=ia.suporte===true;\n  db('lv_gestor_retorno',{p_chave:x.chave,p_dados:{id:x.retornoId,status:sup?'suporte':'ok'}});\n  if(sup&&x.ticketId){\n   ext(LEAD+x.chave,'',{ticketId:x.ticketId,nome:x.nome,telefone:x.numero,veiculo:x.veiculo||'',mensagem:'Resposta do cliente: '+String(x.resposta||'').slice(0,500)+(ia.motivo?'\\nMotivo: '+ia.motivo:''),origem:'suporte',concluir:false});\n   if(x.filaId) ext(LV+x.apiId+'/updatequeue','Bearer '+x.token,{ticketId:x.ticketId,queueId:x.filaId});\n  }\n }\n}\nreturn out;"
+    "jsCode": "const LV='https://apicrm.leadvox.com.br/v2/api/external/';\nconst LEAD='https://n8n.leadvox.com.br/webhook/gestor-lead?k=';\nconst out=[];const db=(rpc,body)=>out.push({json:{tipo:'db',rpc,body}});\n// conta = de quem é a fila: mensagens esperam a vez do WhatsApp da loja; chamadas internas não gastam a vez dele\nconst ext=(x,conta,url,auth,body)=>out.push({json:{tipo:'ext',conta,url,auth,body,ref:{chave:x.chave,acao:x.acao,ticketId:x.ticketId,leadId:x.leadId,retornoId:x.retornoId}}});\nconst zap=(x,numero,texto,tag)=>ext(x,x.apiId,LV+x.apiId,'Bearer '+x.token,{number:numero,body:texto,externalKey:'gestor-'+tag+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)});\nconst falhou=x=>db('lv_gestor_falhou',{p:{chave:x.chave,acao:x.acao,ticketId:x.ticketId,leadId:x.leadId,retornoId:x.retornoId,motivo:'a IA não respondeu',repetir:true}});\nfor(const it of $input.all()){const x=it.json, ia=x.ia||{};\n if(x.acao==='toque'){ if(!ia.texto){falhou(x);continue;} zap(x,x.numero,String(ia.texto).slice(0,600),'toque'); }\n else if(x.acao==='encaminhar'){ // sem o resumo da IA o lead segue do mesmo jeito\n  ext(x,'interno:'+x.chave,LEAD+x.chave,'',{ticketId:x.ticketId,nome:x.nome,telefone:x.numero,veiculo:String(ia.veiculo||'').slice(0,200),mensagem:String(ia.resumo||'').slice(0,1200),origem:'sem_resposta',prazo:x.prazo}); }\n else if(x.acao==='esperando'||x.acao==='naoEncaminhou'){ [...new Set(Array.isArray(x.gerentes)&&x.gerentes.length?x.gerentes:[x.gerente])].filter(Boolean).forEach(n=>zap(x,n,x.texto,'espera')); }\n else if(x.acao==='retorno'){ if(!ia.texto){falhou(x);continue;} zap(x,x.numero,String(ia.texto).slice(0,600),'retorno'); }\n else if(x.acao==='avaliar'){ if(ia.erro){falhou(x);continue;} const sup=ia.suporte===true;\n  db('lv_gestor_retorno',{p_chave:x.chave,p_dados:{id:x.retornoId,status:sup?'suporte':'ok'}});\n  if(sup&&x.ticketId){\n   ext(x,'interno:'+x.chave,LEAD+x.chave,'',{ticketId:x.ticketId,nome:x.nome,telefone:x.numero,veiculo:x.veiculo||'',mensagem:'Resposta do cliente: '+String(x.resposta||'').slice(0,500)+(ia.motivo?'\\nMotivo: '+ia.motivo:''),origem:'suporte',concluir:false});\n   if(x.filaId) ext(x,'interno:'+x.chave,LV+x.apiId+'/updatequeue','Bearer '+x.token,{ticketId:x.ticketId,queueId:x.filaId});\n  }\n }\n}\nreturn out;"
    },
    "id": "cd3fab90-0ae2-4958-ae23-6b5abb87e927",
    "name": "Montar Chamadas",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    1320,
-    420
+    1760,
+    520
    ]
   },
   {
@@ -293,7 +293,7 @@
    "type": "n8n-nodes-base.if",
    "typeVersion": 2,
    "position": [
-    1540,
+    1980,
     420
    ]
   },
@@ -313,7 +313,7 @@
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1760,
+    2200,
     320
    ],
    "credentials": {
@@ -326,39 +326,89 @@
   },
   {
    "parameters": {
+    "jsCode": "// anota no banco ANTES da IA: ciclos que se cruzam não repetem a mesma ação\nconst acoes=$input.all().map(({json:x},i)=>({i,chave:x.chave,acao:x.acao,ticketId:x.ticketId,toques:x.toques,leadId:x.leadId,retornoId:x.retornoId,numero:x.numero,nome:x.nome,veiculo:x.veiculo}));\nreturn acoes.length?[{json:{acoes}}]:[];"
+   },
+   "id": "gm-reserva-1",
+   "name": "Montar Reserva",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    420
+   ]
+  },
+  {
+   "parameters": {
     "method": "POST",
-    "url": "={{ $json.url }}",
-    "sendHeaders": true,
-    "headerParameters": {
-     "parameters": [
-      {
-       "name": "Authorization",
-       "value": "={{ $json.auth || 'none' }}"
-      }
-     ]
-    },
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_reservar",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify($json.body) }}",
-    "options": {
-     "batching": {
-      "batch": {
-       "batchSize": 1,
-       "batchInterval": 1200
-      }
-     },
-     "timeout": 20000
-    }
+    "jsonBody": "={{ JSON.stringify({p_acoes:$json.acoes}) }}",
+    "options": {}
    },
-   "id": "e6c8a485-96ca-4f92-be0a-b13774ad97d2",
-   "name": "Enviar",
+   "id": "gm-reserva-2",
+   "name": "Reservar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    1760,
-    520
+    880,
+    420
    ],
-   "onError": "continueRegularOutput"
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const ok=new Set($input.first().json.ok||[]);\nreturn $('Decidir Ações').all().filter((_,i)=>ok.has(i)).map(x=>({json:x.json}));"
+   },
+   "id": "gm-reserva-3",
+   "name": "Só Reservadas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    420
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// um item por WhatsApp; cada um vira uma execução separada do fluxo de envio\nconst g={};for(const {json:x} of $input.all())(g[x.conta]??=[]).push(x);\nreturn Object.entries(g).map(([conta,envios])=>({json:{conta,envios}}));"
+   },
+   "id": "gm-fila-1",
+   "name": "Agrupar por Loja",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    520
+   ]
+  },
+  {
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "GestorAutoEnvio1"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": false
+    }
+   },
+   "id": "gm-fila-4",
+   "name": "Enviar por Loja",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    2420,
+    520
+   ]
   }
  ],
  "connections": {
@@ -410,7 +460,7 @@
    "main": [
     [
      {
-      "node": "Precisa da IA?",
+      "node": "Montar Reserva",
       "type": "main",
       "index": 0
      }
@@ -479,7 +529,51 @@
     ],
     [
      {
-      "node": "Enviar",
+      "node": "Agrupar por Loja",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Montar Reserva": {
+   "main": [
+    [
+     {
+      "node": "Reservar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reservar": {
+   "main": [
+    [
+     {
+      "node": "Só Reservadas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Só Reservadas": {
+   "main": [
+    [
+     {
+      "node": "Precisa da IA?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agrupar por Loja": {
+   "main": [
+    [
+     {
+      "node": "Enviar por Loja",
       "type": "main",
       "index": 0
      }

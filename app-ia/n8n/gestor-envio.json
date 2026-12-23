@@ -1,0 +1,239 @@
+{
+ "name": "GESTOR AUTO · Envio por Loja",
+ "id": "GestorAutoEnvio1",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## GESTOR AUTO · Envio por Loja\nChamado pelo motor, uma vez por WhatsApp. Espera a vez da loja, manda 1 mensagem a cada 1,2 s e registra o que falhou.\nO MODO TESTE fica no nó \"Decidir Ações\" do motor: aqui só chega o que ele liberou.",
+    "height": 150,
+    "width": 1100,
+    "color": 4
+   },
+   "id": "ge-0",
+   "name": "Etiqueta",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -60,
+    -210
+   ]
+  },
+  {
+   "parameters": {
+    "inputSource": "passthrough"
+   },
+   "id": "ge-1",
+   "name": "Entrada",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "amount": "={{ Number(Object.values($json.espera || {})[0]) || 0 }}",
+    "unit": "seconds"
+   },
+   "id": "ge-2",
+   "name": "Esperar a Vez",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    440,
+    0
+   ],
+   "webhookId": "b1b7c0de-6a5e-4f0e-9a50-9e57a0e0c001"
+  },
+  {
+   "parameters": {
+    "jsCode": "return $('Entrada').first().json.envios.map(json=>({json}));"
+   },
+   "id": "ge-3",
+   "name": "Abrir Lote",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $json.url }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "={{ $json.auth || 'none' }}"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 1200
+      }
+     },
+     "timeout": 20000
+    }
+   },
+   "id": "e6c8a485-96ca-4f92-be0a-b13774ad97d2",
+   "name": "Enviar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    0
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "const pedidos=$('Abrir Lote').all();const vistos=new Set(),out=[];\n$input.all().forEach((it,i)=>{const e=it.json&&it.json.error;if(!e)return;\n const p=Array.isArray(it.pairedItem)?it.pairedItem[0]:it.pairedItem;const n=typeof p==='number'?p:p&&Number.isInteger(p.item)?p.item:i;\n if(vistos.has(n)||!pedidos[n])return;vistos.add(n);\n const http=Number(e.httpCode||e.status||e.statusCode||(e.response&&e.response.status))||0,cod=String(e.code||'');\n // só volta para a fila quando é certo que não saiu; queda no meio ou erro 5xx pode ter entregue\n const repetir=(http>=400&&http<500)||['ECONNREFUSED','ENOTFOUND','EAI_AGAIN'].includes(cod);\n out.push({json:{p:{...pedidos[n].json.ref,motivo:String(e.message||e).slice(0,300),repetir}}});});\nreturn out;"
+   },
+   "id": "ge-5",
+   "name": "Separar Falhas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_falhou",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p:$json.p}) }}",
+    "options": {}
+   },
+   "id": "ge-6",
+   "name": "Registrar Falha",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    0
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://dcucemuewipfnneqpgxk.supabase.co/rest/v1/rpc/lv_gestor_vaga",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "supabaseApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({p_lotes:[{conta:$json.conta,n:$json.envios.length}]}) }}",
+    "options": {}
+   },
+   "id": "gm-fila-2",
+   "name": "Pegar a Vez",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "supabaseApi": {
+     "id": "kSv5bMKquqHLDxI9",
+     "name": "Supabase Agentes LeadVox"
+    }
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Entrada": {
+   "main": [
+    [
+     {
+      "node": "Pegar a Vez",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar a Vez": {
+   "main": [
+    [
+     {
+      "node": "Abrir Lote",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Abrir Lote": {
+   "main": [
+    [
+     {
+      "node": "Enviar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar": {
+   "main": [
+    [
+     {
+      "node": "Separar Falhas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Separar Falhas": {
+   "main": [
+    [
+     {
+      "node": "Registrar Falha",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pegar a Vez": {
+   "main": [
+    [
+     {
+      "node": "Esperar a Vez",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Sao_Paulo",
+  "saveDataSuccessExecution": "none"
+ },
+ "pinData": {}
+}
