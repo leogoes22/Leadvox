@@ -1,5 +1,5 @@
 # Vigia de fora: confere de 15 em 15 min se o que atende os clientes está no ar.
-# Roda no GitHub, longe dos servidores, então avisa mesmo se o n8n antigo ou a VPS caírem inteiros.
+# Roda no GitHub, longe dos servidores, então avisa mesmo se a VPS cair inteira.
 # Se algo cair, a execução falha e o GitHub manda e-mail para quem cuida do repositório.
 name: Vigia LeadVox
 on:
@@ -26,9 +26,7 @@ jobs:
             fora="$fora $nome"
           }
           conferir "Painel ia.leadvox.com.br" "https://ia.leadvox.com.br/api/health" '"status":"ok"'
-          conferir "n8n antigo (editor e motor)" "https://apin8n.lv-mktdeconversa.com/healthz" '"status":"ok"'
-          conferir "n8n antigo (webhooks dos clientes)" "https://webhook.lv-mktdeconversa.com/healthz" '"status":"ok"'
-          conferir "VPS (n8n novo)" "https://n8n.leadvox.com.br/healthz" '"status":"ok"'
+          conferir "n8n" "https://n8n.leadvox.com.br/healthz" '"status":"ok"'
           conferir "LeadVox chat" "https://chat.leadvox.com.br/" '<'
           conferir "Site leadvox.com.br" "https://leadvox.com.br/" '<'
           if [ -n "$fora" ]; then
