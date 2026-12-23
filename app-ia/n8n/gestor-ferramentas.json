@@ -155,7 +155,6 @@
     "url": "https://integracao.autocerto.com/oauth/token",
     "sendBody": true,
     "contentType": "form-urlencoded",
-    "specifyBody": "keypair",
     "bodyParameters": {
      "parameters": [
       {
@@ -185,7 +184,6 @@
   },
   {
    "parameters": {
-    "method": "GET",
     "url": "https://integracao.autocerto.com/api/Veiculo/ObterEstoque",
     "sendQuery": true,
     "queryParameters": {
@@ -231,7 +229,6 @@
   },
   {
    "parameters": {
-    "method": "GET",
     "url": "https://integracao.autocerto.com/api/Veiculo/ObterFotos",
     "sendQuery": true,
     "queryParameters": {
@@ -264,7 +261,7 @@
   },
   {
    "parameters": {
-    "jsCode": "const f=$('Filtrar Veiculos').first().json;\nlet fotos=$input.all().map(i=>i.json).filter(x=>x&&x.URL).sort((a,b)=>(a.Posicao||0)-(b.Posicao||0)).map(x=>x.URL).slice(0,5);\nif(!f.primeiro) fotos=[];\nconst L=$('Preparar Loja').first().json; if(!f.ticketId||!L.apiId||!L.apiToken) fotos=[];\nconst v=f.top[0];\nlet texto;\nif(!f.modelo){\n  texto='O cliente nao informou modelo. Modelos disponiveis no estoque agora: '+f.modelos.join(', ')+'. Pergunte qual modelo ele procura. Nunca informe preco.';\n} else if(!f.top.length){\n  texto='NAO ENCONTRADO: nenhum veiculo parecido com \"'+f.modelo+'\" no estoque. Modelos disponiveis agora: '+f.modelos.join(', ')+'. Siga a regra de negativa: valide a escolha, pergunte uma vez se ha outro modelo em mente e sugira opcoes da lista. Nunca informe preco.';\n} else {\n  const linha=(x,i)=>(i+1)+') [COD '+x.Codigo+'] '+[x.Marca,x.Modelo,x.Versao].filter(Boolean).join(' ')+' - '+x.AnoFabricacao+'/'+x.AnoModelo+' - '+(x.Km!=null?Number(x.Km).toLocaleString('pt-BR')+' km':'km n/d')+' - '+(x.Cor||'cor n/d')+' - '+(x.Cambio||'')+' - '+(x.Combustivel||'');\n  texto=(f.parcial?'NAO HA EXATAMENTE O PEDIDO (ano/versao), mas ha estes do mesmo modelo, mostre com entusiasmo e pergunte se serve: ':'')+'ENCONTRADOS ('+f.top.length+'):\\n'+f.top.map(linha).join('\\n')+'\\n'+(fotos.length?('As '+fotos.length+' fotos do veiculo 1 estao sendo enviadas ao cliente agora pelo sistema; nao diga que vai enviar, diga que acabou de mandar.'):'O veiculo 1 esta SEM FOTO: diga que ele ainda esta em preparo para as fotos e ofereca outro que tenha foto.')+' Guarde o COD do veiculo escolhido. Nunca informe preco.';\n}\nreturn [{json:{texto,fotos,ticketId:f.ticketId,codigo:f.primeiro,descricao:v?[v.Marca,v.Modelo,v.Versao].filter(Boolean).join(' '):''}}];"
+    "jsCode": "const f=$('Filtrar Veiculos').first().json;\nlet fotos=$input.all().map(i=>i.json).filter(x=>x&&x.URL).sort((a,b)=>(a.Posicao||0)-(b.Posicao||0)).map(x=>x.URL);\n// uma foto só (a principal); 'mais fotos' na consulta manda as próximas (até 5)\nconst __mais=/\\b(mais|outras?)\\s+fotos?\\b/i.test(String($('Ler Entrada').first().json.modelo||''));\nfotos=__mais?fotos.slice(1,6):fotos.slice(0,1);\nif(!f.primeiro) fotos=[];\nconst L=$('Preparar Loja').first().json; if(!f.ticketId||!L.apiId||!L.apiToken) fotos=[];\nconst v=f.top[0];\nlet texto;\nif(!f.modelo){\n  texto='O cliente nao informou modelo. Modelos disponiveis no estoque agora: '+f.modelos.join(', ')+'. Pergunte qual modelo ele procura. Nunca informe preco.';\n} else if(!f.top.length){\n  texto='NAO ENCONTRADO: nenhum veiculo parecido com \"'+f.modelo+'\" no estoque. Modelos disponiveis agora: '+f.modelos.join(', ')+'. Siga a regra de negativa: valide a escolha, pergunte uma vez se ha outro modelo em mente e sugira opcoes da lista. Nunca informe preco.';\n} else {\n  const linha=(x,i)=>(i+1)+') [COD '+x.Codigo+'] '+[x.Marca,x.Modelo,x.Versao].filter(Boolean).join(' ')+' - '+x.AnoFabricacao+'/'+x.AnoModelo+' - '+(x.Km!=null?Number(x.Km).toLocaleString('pt-BR')+' km':'km n/d')+' - '+(x.Cor||'cor n/d')+' - '+(x.Cambio||'')+' - '+(x.Combustivel||'');\n  texto=(f.parcial?'NAO HA EXATAMENTE O PEDIDO (ano/versao), mas ha estes do mesmo modelo, mostre com entusiasmo e pergunte se serve: ':'')+'ENCONTRADOS ('+f.top.length+'):\\n'+f.top.map(linha).join('\\n')+'\\n'+(fotos.length?(__mais?('As '+fotos.length+' fotos extras do veiculo 1 estao sendo enviadas ao cliente agora pelo sistema; diga que acabou de mandar e pergunte se ele quer agendar uma visita.'):'A foto principal do veiculo 1 esta sendo enviada ao cliente agora pelo sistema (nao diga que vai enviar). Apresente o carro numa mensagem curta, sem repetir a ficha inteira, e em outra mensagem pergunte se ele gostou, se quer ver mais fotos ou agendar uma visita. Mais fotos so se o cliente pedir: consulte de novo escrevendo mais fotos e o modelo.'):'O veiculo 1 esta SEM FOTO: diga que ele ainda esta em preparo para as fotos e ofereca outro que tenha foto.')+' Guarde o COD do veiculo escolhido. Nunca informe preco.';\n}\nreturn [{json:{texto,fotos,ticketId:f.ticketId,codigo:f.primeiro,descricao:v?[v.Marca,v.Modelo,v.Versao].filter(Boolean).join(' '):''}}];"
    },
    "id": "10529231-a0c0-4dc1-a905-bd883c2bc384",
    "name": "Montar Resposta",
@@ -371,19 +368,17 @@
   },
   {
    "parameters": {
-    "method": "GET",
     "url": "={{ $json.url }}",
     "options": {
-     "response": {
-      "response": {
-       "responseFormat": "file",
-       "outputPropertyName": "data"
-      }
-     },
      "batching": {
       "batch": {
        "batchSize": 1,
        "batchInterval": 2500
+      }
+     },
+     "response": {
+      "response": {
+       "responseFormat": "file"
       }
      }
     }
@@ -486,7 +481,7 @@
   },
   {
    "parameters": {
-    "jsCode": "const w=$('Webhook Lead').first().json; const b=w.body||{}; const q=w.query||{};\nconst k=String(q.k||b.k||'').trim();\nif(!/^[a-z0-9-]{1,24}-[0-9a-f]{8}$/.test(k)) throw new Error('chave da loja ausente ou invalida');\nconst find=(o,ks,dp=0)=>{if(!o||typeof o!=='object'||dp>6)return '';for(const x of ks){if(o[x]!==undefined&&o[x]!==null&&o[x]!=='')return o[x];}for(const v of Object.values(o)){const r=find(v,ks,dp+1);if(r!=='')return r;}return '';};\nconst tel=String(find(b,['telefone','phoneNumber','number','whatsapp','phone'])).replace(/\\D/g,'');\nconst nome=String(find(b,['nome','name'])).trim();\nconst ticketId=Number(find(b,['ticketId','ticket_id','ticketid']))||Number(b.ticket&&b.ticket.id)||0;\nreturn [{json:{k,nome,tel,ticketId,codigo:Number(find(b,['codigoVeiculo','codigo']))||0,desc:String(find(b,['veiculo','veiculo_interesse','descricao'])).slice(0,200),msg:String(find(b,['mensagem','resumo','observacao'])).slice(0,1500),origem:['sem_resposta','suporte'].includes(b.origem)?b.origem:'ia',concluir:b.concluir!==false,prazo:Number(b.prazo)||0}}];"
+    "jsCode": "const w=$('Webhook Lead').first().json; const b=w.body||{}; const q=w.query||{};\nconst k=String(q.k||b.k||'').trim();\nif(!/^[a-z0-9-]{1,24}-[0-9a-f]{8}$/.test(k)) throw new Error('chave da loja ausente ou invalida');\nconst find=(o,ks,dp=0)=>{if(!o||typeof o!=='object'||dp>6)return '';for(const x of ks){if(o[x]!==undefined&&o[x]!==null&&o[x]!=='')return o[x];}for(const v of Object.values(o)){const r=find(v,ks,dp+1);if(r!=='')return r;}return '';};\nconst tel=String(find(b,['telefone','phoneNumber','number','whatsapp','phone'])).replace(/\\D/g,'');\nconst nome=String(find(b,['nome','name'])).trim();\nconst ticketId=Number(find(b,['ticketId','ticket_id','ticketid']))||Number(b.ticket&&b.ticket.id)||0;\nreturn [{json:{k,nome,tel,ticketId,codigo:Number(find(b,['codigoVeiculo','codigo']))||0,desc:String(find(b,['veiculo','veiculo_interesse','descricao'])).slice(0,200),msg:String(find(b,['mensagem','resumo','observacao'])).slice(0,1500),origem:['sem_resposta','suporte','lote'].includes(b.origem)?b.origem:'ia',concluir:b.concluir!==false,prazo:Number(b.prazo)||0}}];"
    },
    "id": "2c44ae66-f4d1-4fa6-b1d0-03e507246e57",
    "name": "Validar Lead",
@@ -603,7 +598,6 @@
     "url": "https://integracao.autocerto.com/oauth/token",
     "sendBody": true,
     "contentType": "form-urlencoded",
-    "specifyBody": "keypair",
     "bodyParameters": {
      "parameters": [
       {
@@ -646,7 +640,6 @@
      ]
     },
     "sendBody": true,
-    "contentType": "json",
     "specifyBody": "json",
     "jsonBody": "={{ JSON.stringify({CodigoMidia:$('Preparar Lead').first().json.midia,Interesse:$('Preparar Lead').first().json.interesse,CodigoVeiculo:$('Validar Lead').first().json.codigo,Nome:$('Validar Lead').first().json.nome,Telefone:$('Validar Lead').first().json.tel,Mensagem:$('Preparar Lead').first().json.resumo,DescricaoVeiculo:$('Validar Lead').first().json.desc,CodigoUnidade:$('Preparar Lead').first().json.unidade}) }}",
     "options": {}
@@ -804,7 +797,7 @@
     },
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ticketId:$('Preparar Lead').first().json.ticketId,status:'closed'}) }}",
+    "jsonBody": "={{ JSON.stringify({ticketId:$('Preparar Lead').first().json.ticketId,status:'pending'}) }}",
     "options": {}
    },
    "id": "f2d8685b-b60f-4fe1-b299-72c0b815e68b",
@@ -835,7 +828,7 @@
   },
   {
    "parameters": {
-    "jsCode": "const p=$('Preparar Lead').first().json, v=$('Validar Lead').first().json;\nconst r=$('Resultado AutoCerto').isExecuted?$('Resultado AutoCerto').first().json:null;\nconst externo=p.acao==='autocerto', fila=!externo&&$('Passar para Fila').isExecuted?($('Passar para Fila').first().json||{}):{};\nconst erroFila=externo?'':fila.error?String(fila.error.message||fila.error).slice(0,200):!p.ticketId?'atendimento não identificado':!p.filaId?'nenhuma fila do comercial escolhida':'';\nconst ok=externo?!!(r&&r.ok):!erroFila;\nconst hora=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});\nconst quem=[v.nome&&('👤 '+v.nome),v.tel&&('📱 '+v.tel),v.desc&&('🚗 '+v.desc)].filter(Boolean).join('\\n');\nlet titulo;\nconst semFila=!externo&&!ok;\nconst orig=p.origem||'ia', al=p.alertas||{};\nif(orig==='sem_resposta') titulo=externo&&ok?'⏳ *Lead sem resposta seguiu para o AutoCerto*':externo?'⚠️ *Lead sem resposta NÃO entrou no AutoCerto*':'⏳ *Lead sem resposta passado para o Comercial*';\nelse if(orig==='suporte') titulo=externo&&ok?'🔁 *Cliente voltou pedindo atendimento* · reenviado ao AutoCerto':'🔁 *Cliente voltou pedindo atendimento*';\nelse if(externo&&ok) titulo='✅ *Lead enviado ao AutoCerto*';\nelse if(externo) titulo='⚠️ *Lead NÃO entrou no AutoCerto*';\nelse titulo='🤝 *Lead qualificado passado para o Comercial*';\nif(semFila) titulo='⚠️ *Lead NÃO passou para a fila do Comercial*';\nconst motivo=semFila?('\\nMotivo: '+erroFila+'\\nAbra o atendimento e passe para a equipe.'):externo&&!ok?('\\nMotivo: '+String((r&&r.nota)||'').split('\\n')[0].replace('Falha no envio ao AutoCerto: ','')+'\\nO atendimento ficou aberto para a equipe.'):'';\nconst msgGerente=titulo+' · '+(p.empresa||'loja')+'\\n\\n'+quem+(v.msg?'\\n📝 '+v.msg.slice(0,300):'')+'\\n🕒 '+hora+motivo;\nconst msgGrupo=(externo&&ok?'🚗 *Novo lead* · ':externo?'⚠️ *Lead sem AutoCerto* · ':'🚗 *Novo lead* · ')+[v.nome,v.desc].filter(Boolean).join(' · ')+(externo&&ok?' → AutoCerto':externo?' → ver atendimento':semFila?' → ver atendimento':' → Comercial');\nconst envios=[];\nconst querAviso=orig==='sem_resposta'?al.semResposta!==false:orig==='suporte'?al.suporte!==false:true;\nif(p.gerente&&((ok&&querAviso)||(!ok&&p.alertaFalha))) [...new Set(Array.isArray(p.gerentes)&&p.gerentes.length?p.gerentes:[p.gerente])].filter(Boolean).forEach(n=>envios.push({numero:n,texto:msgGerente,quem:'gerente'}));\nif(p.grupo&&orig!=='suporte') envios.push({numero:p.grupo,texto:msgGrupo,quem:'grupo'});\nreturn [{json:{registro:{origem:orig,destino:externo?'autocerto':'fila',ok,nome:v.nome,telefone:v.tel,veiculo:v.desc,ticketId:v.ticketId,erro:semFila?erroFila:externo&&!ok?String((r&&r.nota)||'').slice(0,300):''},envios,apiId:p.apiId,apiToken:p.apiToken,chave:p.chave}}];"
+    "jsCode": "const p=$('Preparar Lead').first().json, v=$('Validar Lead').first().json;\nconst r=$('Resultado AutoCerto').isExecuted?$('Resultado AutoCerto').first().json:null;\nconst externo=p.acao==='autocerto', fila=!externo&&$('Passar para Fila').isExecuted?($('Passar para Fila').first().json||{}):{};\nconst erroFila=externo?'':fila.error?String(fila.error.message||fila.error).slice(0,200):!p.ticketId?'atendimento não identificado':!p.filaId?'nenhuma fila do comercial escolhida':'';\nconst ok=externo?!!(r&&r.ok):!erroFila;\nconst hora=new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});\nconst quem=[v.nome&&('👤 '+v.nome),v.tel&&('📱 '+v.tel),v.desc&&('🚗 '+v.desc)].filter(Boolean).join('\\n');\nlet titulo;\nconst semFila=!externo&&!ok;\nconst orig=p.origem||'ia', al=p.alertas||{};\nif(orig==='sem_resposta') titulo=externo&&ok?'⏳ *Lead sem resposta seguiu para o AutoCerto*':externo?'⚠️ *Lead sem resposta NÃO entrou no AutoCerto*':'⏳ *Lead sem resposta passado para o Comercial*';\nelse if(orig==='suporte') titulo=externo&&ok?'🔁 *Cliente voltou pedindo atendimento* · reenviado ao AutoCerto':'🔁 *Cliente voltou pedindo atendimento*';\nelse if(externo&&ok) titulo='✅ *Lead enviado ao AutoCerto*';\nelse if(externo) titulo='⚠️ *Lead NÃO entrou no AutoCerto*';\nelse titulo='🤝 *Lead qualificado passado para o Comercial*';\nif(semFila) titulo='⚠️ *Lead NÃO passou para a fila do Comercial*';\nconst motivo=semFila?('\\nMotivo: '+erroFila+'\\nAbra o atendimento e passe para a equipe.'):externo&&!ok?('\\nMotivo: '+String((r&&r.nota)||'').split('\\n')[0].replace('Falha no envio ao AutoCerto: ','')+'\\nO atendimento ficou aberto para a equipe.'):'';\nconst msgGerente=titulo+' · '+(p.empresa||'loja')+'\\n\\n'+quem+(v.msg?'\\n📝 '+v.msg.slice(0,300):'')+'\\n🕒 '+hora+motivo;\nconst msgGrupo=(externo&&ok?'🚗 *Novo lead* · ':externo?'⚠️ *Lead sem AutoCerto* · ':'🚗 *Novo lead* · ')+[v.nome,v.desc].filter(Boolean).join(' · ')+(externo&&ok?' → AutoCerto':externo?' → ver atendimento':semFila?' → ver atendimento':' → Comercial');\nconst envios=[];\nconst querAviso=orig==='lote'?false:orig==='sem_resposta'?al.semResposta!==false:orig==='suporte'?al.suporte!==false:true;\nif(p.gerente&&((ok&&querAviso)||(!ok&&p.alertaFalha))) [...new Set(Array.isArray(p.gerentes)&&p.gerentes.length?p.gerentes:[p.gerente])].filter(Boolean).forEach(n=>envios.push({numero:n,texto:msgGerente,quem:'gerente'}));\nif(p.grupo&&orig!=='suporte'&&orig!=='lote') envios.push({numero:p.grupo,texto:msgGrupo,quem:'grupo'});\nreturn [{json:{registro:{origem:orig,destino:externo?'autocerto':'fila',ok,nome:v.nome,telefone:v.tel,veiculo:v.desc,ticketId:v.ticketId,erro:semFila?erroFila:externo&&!ok?String((r&&r.nota)||'').slice(0,300):''},envios,apiId:p.apiId,apiToken:p.apiToken,chave:p.chave}}];"
    },
    "id": "ed103089-b0ea-4e69-9c68-0b4a4d7f24d0",
    "name": "Montar Avisos",

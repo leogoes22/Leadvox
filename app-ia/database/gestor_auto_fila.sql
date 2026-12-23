@@ -39,12 +39,12 @@ begin
   when 'toque' then
    update leadvox_private.gestor_tickets set toques=toques+1
     where chave=x->>'chave' and ticket_id=(x->>'ticketId')::bigint and toques=(x->>'toques')::int
-      and aguardando_desde is not null and encaminhado_em is null;
+      and coalesce(aguardando_desde,cli_ultimo_em)<now()-interval '1 minute' and encaminhado_em is null;
    get diagnostics v_n=row_count;
   when 'encaminhar' then
    -- encaminhado e sem registro do lead depois de 10 min = não chegou: tenta de novo, até 3 vezes
    update leadvox_private.gestor_tickets t set encaminhado_em=now(),encaminhar_tentativas=t.encaminhar_tentativas+1
-    where t.chave=x->>'chave' and t.ticket_id=(x->>'ticketId')::bigint and t.aguardando_desde is not null
+    where t.chave=x->>'chave' and t.ticket_id=(x->>'ticketId')::bigint and coalesce(t.aguardando_desde,t.cli_ultimo_em)<now()-interval '4 minutes' -- o menor prazo é 5 min
       and t.encaminhar_tentativas<3 and (t.encaminhado_em is null or t.encaminhado_em<now()-interval '10 minutes')
       and not exists(select 1 from leadvox_private.gestor_leads g where g.chave=t.chave and g.ticket_id=t.ticket_id);
    get diagnostics v_n=row_count;
@@ -102,7 +102,7 @@ begin
   where chave=p->>'chave' and acao=p->>'acao' and alvo=v_alvo and criado_em>now()-interval '24 hours';
  if coalesce((p->>'repetir')::boolean,false) is not true or v_n>=3 then return; end if;
  case p->>'acao'
- when 'toque' then update leadvox_private.gestor_tickets set toques=greatest(0,toques-1) where chave=p->>'chave' and ticket_id=v_alvo::bigint and aguardando_desde is not null;
+ when 'toque' then update leadvox_private.gestor_tickets set toques=greatest(0,toques-1) where chave=p->>'chave' and ticket_id=v_alvo::bigint;
  when 'esperando' then update leadvox_private.gestor_tickets set alerta_espera_em=null where chave=p->>'chave' and ticket_id=v_alvo::bigint;
  when 'naoEncaminhou' then update leadvox_private.gestor_tickets set alerta_falha_em=null where chave=p->>'chave' and ticket_id=v_alvo::bigint;
  when 'retorno' then delete from leadvox_private.gestor_retornos where chave=p->>'chave' and lead_id=v_alvo::bigint and status='enviado';
