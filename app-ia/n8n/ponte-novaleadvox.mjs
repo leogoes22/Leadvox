@@ -1,6 +1,9 @@
 // Fluxo n8n "PONTE nova LeadVox" — monta o JSON que é importado no n8n (25/11/2026).
 // Três portas, todas no n8n, sem mexer no Motor:
-//   /nl-entrada?k=<conta>&t=<token>        ← URL do N8N do canal na nova LeadVox: traduz o aviso e chama o Motor
+//   /nl-entrada?k=<conta>&t=<token>&a=<apiId>&m=iag-motor-v9   ← URL do N8N do canal na nova LeadVox: traduz o aviso e chama o Motor
+//        a = ID da API do número (o mesmo da URL em Credenciais de API). O ticket fica guardado por API + telefone, para a
+//            mesma pessoa falar com duas empresas sem misturar os tickets. Sem o "a" a IA responde, mas não transfere nem anota.
+//        m = sem ele, vai para o Motor de homologação.
 //   /<id>/nl-midia/<id>.<ext>              ← serve o áudio/foto que veio no aviso (o Motor baixa por link)
 //   /<id>/nl-saida/v1/api/external/<apiId>/?token=<token>   ← o Motor "envia ao CRM antigo" aqui; a ponte chama a nova API
 // O código das traduções é o de ponte-novaleadvox.js (testado em tests/ponte-novaleadvox.test.mjs), copiado para dentro dos nós.
@@ -29,6 +32,7 @@ if (r.ignorar) return [];
 const k = String(q.k || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
 const t = String(q.t || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
 if (!k || !t) return [];
+const a = String(q.a || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
 const motor = ['hml-iag-motor-v9', 'iag-motor-v9'].includes(String(q.m || '')) ? String(q.m) : 'hml-iag-motor-v9';
 // número e nome de cada contato: o funil e as etiquetas (rotas do CRM) chegam só com o id do contato
 const mem = $getWorkflowStaticData('global'); mem.contatos = mem.contatos || {};
@@ -37,7 +41,7 @@ const ks = Object.keys(mem.contatos); if (ks.length > 5000) ks.slice(0, ks.lengt
 return [{ json: {
   motorUrl: '${WEBHOOKS}' + motor + '?k=' + k + '&t=' + t,
   motorJson: JSON.stringify({ ...r.motor, k, t }),
-  ticketChave: 'nl_ticket_' + r.ticket.tel, ticketId: r.ticket.id,
+  ticketChave: 'nl_ticket_' + (a || '(sem-api)') + '_' + r.ticket.tel, ticketId: r.ticket.id,
   temMidia: !!r.midia, midiaChave: r.midia ? 'nl_midia_' + r.midia.id : '', midiaB64: r.midia ? r.midia.base64 : ''
 } }];`;
 
@@ -122,7 +126,7 @@ export function montarFluxoPonte() {
     no('Mídia não achada', 'n8n-nodes-base.respondToWebhook', 1.1, { respondWith: 'json', responseBody: '={{ JSON.stringify({ ok: false, erro: "midia_expirada" }) }}', options: { responseCode: 404 } }),
 
     no('Saída · Nova LeadVox', 'n8n-nodes-base.webhook', 2, { httpMethod: 'POST', path: 'nl-saida/v1/api/external/:apiId', responseMode: 'responseNode', options: {} }, { webhookId: ID_SAIDA }),
-    no('Ler Ticket', 'n8n-nodes-base.redis', 1, { operation: 'get', propertyName: 'ticketId', key: "={{ 'nl_ticket_' + String(($json.body || {}).number || '').replace(/\\D/g, '') }}", options: {} }, { credentials: REDIS, onError: 'continueRegularOutput' }),
+    no('Ler Ticket', 'n8n-nodes-base.redis', 1, { operation: 'get', propertyName: 'ticketId', key: "={{ 'nl_ticket_' + String(($json.params || {}).apiId || '').replace(/[^A-Za-z0-9_-]/g, '') + '_' + String(($json.body || {}).number || '').replace(/\\D/g, '') }}", options: {} }, { credentials: REDIS, onError: 'continueRegularOutput' }),
     no('Traduzir Saída', 'n8n-nodes-base.code', 2, { jsCode: CODIGO_SAIDA }),
     no('Tem chamada?', 'n8n-nodes-base.if', 2, { conditions: { options: { caseSensitive: true, typeValidation: 'loose' }, combinator: 'and', conditions: [{ id: 'c3', leftValue: '={{ $json.url }}', rightValue: '', operator: { type: 'string', operation: 'notEmpty', singleValue: true } }] } }),
     no('Chamar nova LeadVox', 'n8n-nodes-base.httpRequest', 4.2, { method: 'POST', url: '={{ $json.url }}', sendHeaders: true, headerParameters: { parameters: [{ name: 'Authorization', value: '={{ "Bearer " + $json.token }}' }] }, sendBody: true, specifyBody: 'json', jsonBody: '={{ $json.corpoJson }}', options: { response: { response: { fullResponse: true, neverError: true } }, timeout: 20000, batching: { batch: { batchSize: 1, batchInterval: 600 } } } }, { onError: 'continueRegularOutput' }),

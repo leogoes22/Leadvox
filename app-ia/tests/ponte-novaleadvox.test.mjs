@@ -111,12 +111,12 @@ test('fluxo da ponte: nomes únicos, ligações para nós que existem, três por
 
 test('fluxo: a entrada monta a chamada ao Motor com a conta e o token do endereço, e guarda o ticket', async () => {
  const f=montarFluxoPonte();
- const w={query:{k:'loja-teste-1a2b3c4d',t:'tok123'},body:aviso({text:'Quero um SUV'},{queueId:13,id:613})};
+ const w={query:{k:'loja-teste-1a2b3c4d',t:'tok123',a:'23'},body:aviso({text:'Quero um SUV'},{queueId:13,id:613})};
  const [r]=await rodar(f,'Traduzir Entrada',{input:w});
  assert.equal(r.json.motorUrl,'https://n8n.leadvox.com.br/webhook/hml-iag-motor-v9?k=loja-teste-1a2b3c4d&t=tok123');
  const corpo=JSON.parse(r.json.motorJson);
  assert.equal(corpo.chatInput,'Quero um SUV');assert.equal(corpo.sessionId,'5521988943529');assert.equal(corpo.Departamento,13);assert.equal(corpo.k,'loja-teste-1a2b3c4d');
- assert.equal(r.json.ticketChave,'nl_ticket_5521988943529');assert.equal(r.json.temMidia,false);
+ assert.equal(r.json.ticketChave,'nl_ticket_23_5521988943529');assert.equal(r.json.temMidia,false);
  // sem conta/token no endereço, ou aviso duplicado: nada acontece
  assert.deepEqual(await rodar(f,'Traduzir Entrada',{input:{query:{},body:aviso({})}}),[]);
  assert.deepEqual(await rodar(f,'Traduzir Entrada',{input:{query:w.query,body:{method:'message',msg:{},ticket:{}}}}),[]);
@@ -125,6 +125,17 @@ test('fluxo: a entrada monta a chamada ao Motor com a conta e o token do endere�
  assert.match(p.json.motorUrl,/webhook\/iag-motor-v9\?/);
  const [x]=await rodar(f,'Traduzir Entrada',{input:{...w,query:{...w.query,m:'../outro'}}});
  assert.match(x.json.motorUrl,/hml-iag-motor-v9\?/);
+});
+
+test('fluxo: o ticket é separado por empresa, e a saída lê a mesma chave que a entrada gravou', async () => {
+ const f=montarFluxoPonte();
+ const gravar=async(a,id)=>(await rodar(f,'Traduzir Entrada',{input:{query:{k:'loja-x',t:'tok123',...(a?{a}:{})},body:aviso({},{id})}}))[0].json;
+ const expr=f.nodes.find(n=>n.name==='Ler Ticket').parameters.key.replace(/^=\{\{|\}\}$/g,'');
+ const ler=(apiId)=>new Function('$json','return '+expr)({params:{apiId},body:{number:'5521988943529'}});
+ const redis={};for(const [a,id] of [['23',613],['24',900],['',777]]){const r=await gravar(a,id);redis[r.ticketChave]=r.ticketId;}
+ assert.equal(redis[ler('23')],'613');assert.equal(redis[ler('24')],'900');
+ // canal sem o "a" no endereço nunca entrega o ticket a outra empresa
+ assert.equal(redis[ler('25')],undefined);assert.equal(redis[ler('')],undefined);
 });
 
 test('fluxo: áudio guarda o arquivo no Redis e entrega ao Motor o link com a extensão', async () => {
