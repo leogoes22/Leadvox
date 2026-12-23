@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const ler=f=>JSON.parse(fs.readFileSync(new URL('../n8n/'+f+'.json',import.meta.url),'utf8'));
 const no=(w,n)=>w.nodes.find(x=>x.name===n);
-const motor=ler('gestor-motor'),envio=ler('gestor-envio'),ferram=ler('gestor-ferramentas');
+const motor=ler('gestor-motor'),envio=ler('gestor-envio'),ferram=ler('gestor-ferramentas'),resumos=ler('gestor-resumos');
 const TEL='5521987696766'; // número de teste
 const atras=m=>new Date(Date.now()-m*60000).toISOString();
 const ticket=(o={})=>({ticket_id:1,numero:TEL,nome:'Ana',user_id:null,cli_primeiro_em:atras(200),cli_ultimo_em:atras(150),loja_ultimo_em:atras(100),aguardando_desde:atras(100),toques:2,msgs:[],...o});
@@ -30,7 +30,7 @@ test('motor: regras publicadas em dezembro continuam valendo',()=>{
  assert.deepEqual([ev.ticketId,ev.numero,ev.nome,ev.deMim,ev.texto],['7',TEL,'Ana',true,'oi']);
 });
 test('fluxos: sem chave de loja, token ou senha no repositório',()=>{
- for(const w of [motor,envio,ferram]) assert.doesNotMatch(JSON.stringify(w),/eyJ[\w-]{10,}\.|Bearer [\w.-]{16,}|\bsk-[\w-]{16,}|[a-z]-[0-9a-f]{8}'/);
+ for(const w of [motor,envio,ferram,resumos]) assert.doesNotMatch(JSON.stringify(w),/eyJ[\w-]{10,}\.|Bearer [\w.-]{16,}|\bsk-[\w-]{16,}|[a-z]-[0-9a-f]{8}'/);
 });
 test('motor: encaminhamento que não chegou é refeito e depois avisa o gerente',()=>{
  assert.deepEqual(decidir(ticket({encaminhado_em:atras(5),encaminhar_tentativas:1})),[]);
@@ -62,4 +62,11 @@ test('ferramentas: fila do comercial que recusou vira alerta, não "deu certo"',
  const ruim=rodar({error:{message:'recusado'}});
  assert.equal(ruim.registro.ok,false);assert.equal(ruim.registro.erro,'recusado');assert.match(ruim.envios[0].texto,/NÃO passou/);
  assert.equal(rodar({ok:true}).registro.ok,true);
+});
+test('resumos: loja sem IA fica de fora; dono com resumo detalhado não recebe o da noite',()=>{
+ const loja=chave=>({chave,empresa:'x',config:{leadvox:{apiId:'a'},avisos:{dono:'9',gerente:'1',gerentes:[{fone:'1'},{fone:'2'}]}},segredos:{leadvoxToken:'t'}});
+ const itens=new Function('$',no(resumos,'Uma Loja por Item').parameters.jsCode)(n=>n==='Lojas Ativas'?{all:()=>['troia-veiculos','topxcar-campo-grande','outra'].map(c=>({json:loja(c+'-00000001')}))}:{isExecuted:n==='Tipo noite'});
+ assert.deepEqual(itens.map(x=>x.json.chave),['topxcar-campo-grande-00000001','outra-00000001']);
+ const env=new Function('$','$input',no(resumos,'Montar Resumo').parameters.jsCode)(()=>({all:()=>itens}),{all:()=>itens.map(()=>({json:{data:'[]'}}))}).map(x=>x.json.numero);
+ assert.deepEqual(env,['1','2','9','1','2']);
 });
