@@ -26,6 +26,7 @@
         resumo: "CRM completo com funil, campanhas e agentes de IA.",
         itens: ["Tudo do Basic", "Campanhas", "Agentes de IA", "Créditos de IA", "Funil e Kanban", "Tarefas", "Agenda", "Formulários"] },
       { id: 3, nome: "LeadVox Business", preco: 597.00, usuarios: 50, conexoes: 10,
+        bonus: "Ganhe 1 recarga IA Start na contratação",
         resumo: "Para operações grandes, com integrações e telefonia.",
         itens: ["Tudo do Pro", "Comunicados", "Integrações de IA", "Histórico dos agentes de IA", "Relacionamento", "Agendamento público", "Catálogo de produtos", "Cobranças (pagamentos)", "Comentários das redes sociais", "Protocolos", "Registro de chamadas, WaVoIP e WebPhone (SIP)", "API externa", "Google Calendar, WooCommerce e Nuvemshop", "Aplicativos personalizados"] }
     ],
@@ -110,6 +111,7 @@
         + '<div class="k">Plano</div><h3>' + esc(p.nome) + '</h3>'
         + '<div class="v">' + brl(p.preco) + '<small>/mês</small></div>'
         + '<div class="lvp-teste">🛡️ Garantia de ' + P.garantiaDias + ' dias ou seu dinheiro de volta</div>'
+        + (p.bonus ? '<div class="lvp-teste">🎁 ' + esc(p.bonus) + '</div>' : '')
         + '<div class="de">' + esc(p.resumo) + '</div>'
         + '<div class="lvp-cap"><span>👥 ' + p.usuarios + ' usuários</span><span>📱 ' + p.conexoes + (p.conexoes === 1 ? ' conexão' : ' conexões') + '</span></div>'
         + '<ul>' + p.itens.map(function(i){ return '<li>' + esc(i) + '</li>'; }).join("") + '</ul>'
@@ -122,7 +124,7 @@
       +     '<p>Planos mensais, pré-pagos e sem fidelidade. Você cria a conta, conecta o WhatsApp e começa a atender.</p></div>')
       +   '<div class="lvp-grid">' + cards + '</div>'
       +   '<div class="lvp-card lvp-add"><div class="k">Créditos de IA · para os Agentes de IA do Pro e do Business</div>'
-      +     '<p>A IA atende com créditos: você recarrega o pacote que combina com o seu volume e acompanha o saldo no painel.</p>'
+      +     '<p>A IA atende com créditos: você recarrega o pacote que combina com o seu volume e acompanha o saldo no painel. A recarga não é mensalidade: o crédito é gasto conforme o uso e pode durar mais de um mês.</p>'
       +     '<div class="lvp-pac">' + P.pacotesIA.map(function(k){
               return '<div><strong>' + esc(k.nome) + '</strong><span class="pv">' + brl(k.preco) + '</span>'
                 + '<small>' + brl(k.credito) + ' em créditos · ' + esc(k.uso) + '</small></div>';
