@@ -31,9 +31,9 @@
     ],
     /* Créditos de IA (Super Admin → IA da plataforma → pacotes): usados pelos Agentes de IA dos planos Pro e Business */
     pacotesIA: [
-      { nome: "IA Start", preco: 197.00, credito: 220.00, uso: "até 30 atendimentos/dia" },
-      { nome: "IA Plus",  preco: 497.00, credito: 600.00, uso: "até 100 atendimentos/dia" },
-      { nome: "IA Max",   preco: 997.00, credito: 1200.00, uso: "até 200 atendimentos/dia" }
+      { nome: "IA Start", preco: 197.00, credito: 220.00, uso: "aproximadamente 1.000 atendimentos/mês" },
+      { nome: "IA Plus",  preco: 497.00, credito: 600.00, uso: "aproximadamente 3.000 atendimentos/mês" },
+      { nome: "IA Max",   preco: 997.00, credito: 1200.00, uso: "aproximadamente 6.000 atendimentos/mês" }
     ],
     ia: {
       nome: "IA SDR LeadVox personalizada",
