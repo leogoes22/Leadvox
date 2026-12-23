@@ -29,7 +29,6 @@
         resumo: "Para operações grandes, com integrações e telefonia.",
         itens: ["Tudo do Pro", "Comunicados", "Integrações de IA", "Histórico dos agentes de IA", "Relacionamento", "Agendamento público", "Catálogo de produtos", "Cobranças (pagamentos)", "Comentários das redes sociais", "Protocolos", "Registro de chamadas, WaVoIP e WebPhone (SIP)", "API externa", "Google Calendar, WooCommerce e Nuvemshop", "Aplicativos personalizados"] }
     ],
-    testeDias: 7,             // teste grátis dos 3 planos (Super Admin → Planos)
     /* Créditos de IA (Super Admin → IA da plataforma → pacotes): usados pelos Agentes de IA dos planos Pro e Business */
     pacotesIA: [
       { nome: "IA Start", preco: 197.00, credito: 220.00, uso: "até 30 atendimentos/dia" },
@@ -110,7 +109,7 @@
         + (p.destaque ? '<span class="lvp-selo">' + esc(p.destaque) + '</span>' : '')
         + '<div class="k">Plano</div><h3>' + esc(p.nome) + '</h3>'
         + '<div class="v">' + brl(p.preco) + '<small>/mês</small></div>'
-        + '<div class="lvp-teste">🎁 ' + P.testeDias + ' dias grátis para testar</div>'
+        + '<div class="lvp-teste">🛡️ Garantia de ' + P.garantiaDias + ' dias ou seu dinheiro de volta</div>'
         + '<div class="de">' + esc(p.resumo) + '</div>'
         + '<div class="lvp-cap"><span>👥 ' + p.usuarios + ' usuários</span><span>📱 ' + p.conexoes + (p.conexoes === 1 ? ' conexão' : ' conexões') + '</span></div>'
         + '<ul>' + p.itens.map(function(i){ return '<li>' + esc(i) + '</li>'; }).join("") + '</ul>'
@@ -134,7 +133,7 @@
       +   '<div class="lvp-card lvp-add"><div class="k">Serviços da nossa equipe</div>'
       +     '<p>Implementação, site, tráfego pago e outros serviços. Os valores são apresentados na conversa com nosso especialista, de acordo com o que a sua operação precisa.</p>'
       +     '<div class="lvp-chips">' + P.adicionais.map(function(a){ return '<span title="' + esc(a.desc) + '">' + esc(a.nome) + '</span>'; }).join("") + '</div></div>'
-      +   '<p class="lvp-obs">' + P.testeDias + ' dias grátis · pré-pago · sem fidelidade · garantia de ' + P.garantiaDias + ' dias. Já é cliente? <a href="' + P.login + '" target="_blank" rel="noopener">Entrar</a> · Dúvidas? <a href="' + P.ajuda + '" target="_blank" rel="noopener">Central de ajuda</a></p>'
+      +   '<p class="lvp-obs">Pré-pago · sem fidelidade · garantia de ' + P.garantiaDias + ' dias. Já é cliente? <a href="' + P.login + '" target="_blank" rel="noopener">Entrar</a> · Dúvidas? <a href="' + P.ajuda + '" target="_blank" rel="noopener">Central de ajuda</a></p>'
       + '</div>';
   }
   P.render = render;
