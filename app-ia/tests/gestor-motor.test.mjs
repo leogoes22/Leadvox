@@ -11,19 +11,23 @@ const decidir=(t,{on=true,extra={}}={})=>new Function('$input',no(motor,'Decidir
  config:{leadvox:{apiId:'a'},avisos:{gerente:'1',gerentes:[{fone:'1'},{fone:'2'}]},rotina:{semResposta:{on,prazo:60,toques:[20,40]}}},tickets:[t],...extra}])}})}).map(x=>x.json);
 const montar=itens=>new Function('$input',no(motor,'Montar Chamadas').parameters.jsCode)({all:()=>itens.map(json=>({json}))}).map(x=>x.json);
 
-test('motor: modo teste ligado no arquivo e só age em número de teste',()=>{
- assert.match(no(motor,'Decidir Ações').parameters.jsCode,/^const SO_TESTE=true;$/m);
- assert.deepEqual(decidir(ticket({numero:'5511900000000'})),[]);
- const r={id:1,numero:'5511900000000',resposta:'oi'};
- assert.deepEqual(decidir(ticket({lead:true}),{extra:{respostas:[r]}}),[]);
+test('motor: em produção; com SO_TESTE=true só age em número de teste',()=>{
+ const n=no(motor,'Decidir Ações'),cod=n.parameters.jsCode,fora={numero:'5511900000000'};
+ assert.match(cod,/^const SO_TESTE=false;$/m);
+ assert.equal(decidir(ticket(fora))[0].acao,'encaminhar');
+ n.parameters.jsCode=cod.replace('const SO_TESTE=false','const SO_TESTE=true');
+ const r={id:1,resposta:'oi'};
+ assert.deepEqual(decidir(ticket(fora)),[]);
+ assert.deepEqual(decidir(ticket({lead:true}),{extra:{respostas:[{...r,...fora}]}}),[]);
  assert.equal(decidir(ticket({lead:true}),{extra:{respostas:[{...r,numero:TEL}]}})[0].acao,'avaliar');
+ n.parameters.jsCode=cod;
 });
 test('motor: lead parado segue mesmo com os toques desligados',()=>{
  for(const on of [true,false]) assert.deepEqual(decidir(ticket(),{on}).map(x=>x.acao),['encaminhar']);
  assert.deepEqual(decidir(ticket({toques:0,aguardando_desde:atras(30)}),{on:false}),[]);
 });
 test('motor: regras publicadas em dezembro continuam valendo',()=>{
- const sem=[{chave:'topxcar-campo-grande-00000001'}];
+ const sem=[{chave:'topxcar-campo-grande-00000001'},{chave:'troia-veiculos-00000001'},{chave:'thiago-gorki-00000001'}]; // na última, só para número de teste
  for(const o of sem) assert.deepEqual(decidir(ticket(),{extra:o}),[]); // loja que pediu para ficar sem toques e sem encaminhar
  assert.equal(decidir(ticket({aguardando_desde:null}))[0].acao,'encaminhar'); // ninguém respondeu o cliente
  const ev=new Function('$input',no(motor,'Normalizar Mensagem').parameters.jsCode)({first:()=>({json:{query:{k:'loja-00000001'},body:{ticket:{id:7,contact:{name:'Ana'}},message:{key:{fromMe:true,remoteJidAlt:TEL+'@s.whatsapp.net'},message:{conversation:'oi'}}}}})})[0].json.e;
